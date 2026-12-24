@@ -1,19 +1,14 @@
 /**
- * ============================================================================
- * Central Typography Configuration (Single Source of Truth)
- * ============================================================================
- * Configure the project-wide font family and Google Fonts URL here.
- * All font loading and styling logic is handled in Code.gs and Index.html.
+ * FontConfig.gs - Single source of truth for project-wide typography.
+ * Configuration settings only (no functions, HTML, CSS, or logic).
  */
-const FONT_CONFIG = {
-  // Set to `true` to override the built-in default font, or `false` to keep the default.
+var FONT_CONFIG = {
+  // Set to true to override the default Noto Sans Thai font below
   overrideDefault: false,
 
-  // >>> UPDATE FONT FAMILY HERE <<<
-  // Example: '"Sarabun", ui-sans-serif, system-ui, -apple-system, sans-serif'
-  fontFamily: '"Noto Sans Thai", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+  // Update Google Fonts stylesheet URL here when overrideDefault is true
+  googleFontsUrl: 'https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap',
 
-  // >>> UPDATE GOOGLE FONTS URL HERE <<<
-  // Example: 'https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap'
-  googleFontsUrl: 'https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap'
+  // Update CSS font-family stack here when overrideDefault is true
+  fontFamily: "'Noto Sans Thai', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
 };

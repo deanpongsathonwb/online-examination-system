@@ -1,0 +1,35 @@
+<script>
+  (function () {
+    function showLoadError(message) {
+      var root = document.getElementById('root');
+      if (!root) return;
+      root.innerHTML =
+        '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#f8fafc;font-family:inherit;">' +
+        '<div style="max-width:420px;width:100%;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;padding:24px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,0.06);">' +
+        '<h2 style="margin:0 0 8px;font-size:18px;font-weight:600;color:#0f172a;">ไม่สามารถโหลดข้อมูลระบบได้</h2>' +
+        '<p style="margin:0 0 16px;font-size:14px;color:#475569;line-height:1.5;">' + (message || 'เกิดข้อผิดพลาดในการเชื่อมต่อกับเซิร์ฟเวอร์') + '</p>' +
+        '<button type="button" onclick="window.location.reload()" style="background:#2563eb;color:#ffffff;border:none;border-radius:10px;padding:10px 18px;font-size:14px;font-weight:500;cursor:pointer;">ลองใหม่อีกครั้ง</button>' +
+        '</div></div>';
+    }
+
+    if (typeof google !== 'undefined' && google.script && google.script.run) {
+      google.script.run
+        .withSuccessHandler(function (seedJson) {
+          var seedEl = document.getElementById('gas-seed');
+          if (seedEl) {
+            seedEl.textContent = seedJson;
+          }
+          window.__GAS_SEED_READY__ = true;
+          if (typeof window.__GAS_BOOT_APP__ === 'function') {
+            window.__GAS_BOOT_APP__();
+          }
+        })
+        .withFailureHandler(function (err) {
+          showLoadError(err && err.message ? err.message : String(err || ''));
+        })
+        .getSeedData();
+    } else {
+      showLoadError('ไม่พบสภาพแวดล้อม Google Apps Script');
+    }
+  })();
+</script>

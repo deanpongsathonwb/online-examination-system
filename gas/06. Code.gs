@@ -1,2157 +1,2803 @@
 /**
- * ============================================================================
- * 07. Code.gs — Web App Entrypoint, Dual-DB Routing & Session Persistence
- * ============================================================================
+ * 06. Code.gs
+ * Web App entry point, template includes, dual-database auto-detection,
+ * System Database operational APIs, and Reporting Database batch synchronization.
  */
+
+function doGet(e) {
+  if (e && e.parameter && e.parameter.preview === 'notification') {
+    var previewOutput = renderAuthNotificationPreviewPage_(e);
+    if (previewOutput) {
+      return previewOutput;
+    }
+  }
+  if (e && e.parameter && e.parameter.preview === 'exam_notification') {
+    var examPreviewOutput = renderExamNotificationPreviewPage_(e);
+    if (examPreviewOutput) {
+      return examPreviewOutput;
+    }
+  }
+
+  try {
+    var svcUrl = ScriptApp.getService().getUrl() || '';
+    if (svcUrl) {
+      PropertiesService.getScriptProperties().setProperty('WEB_APP_URL', svcUrl);
+    }
+  } catch (urlErr) {}
+
+  var template = HtmlService.createTemplateFromFile('17. Index');
+  template.setupStatusJson = JSON.stringify(getSetupStatus_());
+  return template
+    .evaluate()
+    .setTitle('ระบบข้อสอบออนไลน์')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1.0')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+
+function renderExamNotificationPreviewPage_(e) {
+  try {
+    var serviceUrl = ScriptApp.getService().getUrl() || '';
+    var isDevMode = /\/dev$/i.test(serviceUrl);
+    var activeEmail = (Session.getActiveUser().getEmail() || '').trim().toLowerCase();
+    var effectiveEmail = (Session.getEffectiveUser().getEmail() || '').trim().toLowerCase();
+    if (!isDevMode || !activeEmail || activeEmail !== effectiveEmail) {
+      return null;
+    }
+
+    var typeParam = (e && e.parameter && e.parameter.type) ? String(e.parameter.type) : 'exam_opened';
+    var validTypes = {
+      new_exam: true,
+      exam_opened: true,
+      exam_submitted: true,
+      result_published: true,
+      exam_updated: true,
+    };
+    var allowedType = validTypes[typeParam] ? typeParam : 'exam_opened';
+
+    var sampleMessages = {
+      new_exam: 'รายวิชา CS101 โครงสร้างข้อมูลและอัลกอริทึม ได้เพิ่มข้อสอบกลางภาคชุดใหม่สำหรับคุณแล้ว',
+      exam_opened: 'แบบทดสอบกลางภาค CS101 เปิดให้เข้าทำแล้ว กรุณาเข้าสอบภายในเวลาที่กำหนด',
+      exam_submitted: 'นายสมชาย ใจดี ได้ส่งคำตอบแบบทดสอบกลางภาค CS101 เรียบร้อยแล้ว',
+      result_published: 'ผลคะแนนแบบทดสอบกลางภาค CS101 ของคุณประกาศแล้ว (85/100 คะแนน - ผ่าน)',
+      exam_updated: 'มีการปรับปรุงกำหนดเวลาปิดรับคำตอบของแบบทดสอบกลางภาค CS101',
+    };
+
+    var rendered = buildExamNotificationTemplate_({
+      type: allowedType,
+      recipientName: activeEmail,
+      message: sampleMessages[allowedType],
+      actionUrl: serviceUrl,
+      isPreviewMode: true,
+      previewBaseUrl: serviceUrl,
+    });
+
+    return HtmlService.createHtmlOutput(rendered.htmlBody)
+      .setTitle(rendered.subject)
+      .addMetaTag('viewport', 'width=device-width, initial-scale=1.0')
+      .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+  } catch (err) {
+    Logger.log('[renderExamNotificationPreviewPage_] Warning: ' + err);
+    return null;
+  }
+}
+
+function renderAuthNotificationPreviewPage_(e) {
+  try {
+    var serviceUrl = ScriptApp.getService().getUrl() || '';
+    var isDevMode = /\/dev$/i.test(serviceUrl);
+    var activeEmail = (Session.getActiveUser().getEmail() || '').trim().toLowerCase();
+    var effectiveEmail = (Session.getEffectiveUser().getEmail() || '').trim().toLowerCase();
+    if (!isDevMode || !activeEmail || activeEmail !== effectiveEmail) {
+      return null;
+    }
+
+    var typeParam = (e && e.parameter && e.parameter.type) ? String(e.parameter.type) : 'password_reset';
+    var allowedType =
+      typeParam === 'auth_activation' || typeParam === 'diagnostic_test'
+        ? typeParam
+        : 'password_reset';
+
+    var rendered = buildAuthNotificationTemplate_({
+      type: allowedType,
+      recipientName: activeEmail,
+      actionUrl: serviceUrl + '#/forgot-password?token=preview-sample-token',
+      expiresText: allowedType === 'auth_activation' ? '24 ชั่วโมง' : '1 ชั่วโมง',
+      isPreviewMode: true,
+    });
+
+    return HtmlService.createHtmlOutput(rendered.htmlBody)
+      .setTitle(rendered.subject)
+      .addMetaTag('viewport', 'width=device-width, initial-scale=1.0')
+      .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+  } catch (err) {
+    Logger.log('[renderAuthNotificationPreviewPage_] Warning: ' + err);
+    return null;
+  }
+}
 
 function getSetupStatus_() {
   try {
-    const sysDb = getSystemDatabase_();
-    const usersSheet = sysDb.getSheetByName('Users');
-    const requiresSetup = !usersSheet || usersSheet.getLastRow() < 2;
-    return { requiresSetup: requiresSetup };
-  } catch (e) {
-    return { requiresSetup: false };
-  }
-}
-
-function isCreatorTestPreviewAllowed_() {
-  try {
-    const svcUrl = String(ScriptApp.getService().getUrl() || '');
-    if (!/\/dev$/i.test(svcUrl)) return false;
-    const active = String(Session.getActiveUser().getEmail() || '').trim().toLowerCase();
-    const effective = String(Session.getEffectiveUser().getEmail() || '').trim().toLowerCase();
-    return Boolean(active && effective && active === effective);
-  } catch (e) {
-    return false;
-  }
-}
-
-function doGet(e) {
-  try {
-    const svcUrl = String(ScriptApp.getService().getUrl() || '').trim();
-    if (svcUrl && /\/exec$/i.test(svcUrl)) {
-      PropertiesService.getScriptProperties().setProperty('WEB_APP_URL', svcUrl);
+    var props = PropertiesService.getScriptProperties();
+    var locked = props.getProperty('PRIMARY_BOOTSTRAP_LOCKED') === 'true';
+    var primaryId = props.getProperty('PRIMARY_ACCOUNT_ID') || '';
+    if (locked || primaryId) {
+      return { needsSetup: false, primaryBootstrapLocked: true };
     }
-  } catch (err) {}
-
-  const previewParam = e && e.parameter ? String(e.parameter.preview || '') : '';
-  if (previewParam === 'complaint_notification' && isCreatorTestPreviewAllowed_()) {
-    return renderComplaintNotificationPreviewPage_(e);
+    var ss = resolveSystemDatabase_();
+    if (!ss) {
+      return { needsSetup: false, primaryBootstrapLocked: false };
+    }
+    var users = readUsersFromSheet_(ss);
+    var hasActiveAdmin = users.some(function (u) {
+      return u.role === 'admin' && u.status === 'active';
+    });
+    return {
+      needsSetup: !hasActiveAdmin,
+      primaryBootstrapLocked: false,
+    };
+  } catch (err) {
+    Logger.log('[getSetupStatus_] Warning: ' + err);
+    return { needsSetup: false, primaryBootstrapLocked: false };
   }
-  if (previewParam === 'notification' && isCreatorTestPreviewAllowed_()) {
-    return renderAuthNotificationPreviewPage_(e);
-  }
-
-  const template = HtmlService.createTemplateFromFile('19. Index');
-  template.fontConfig = FONT_CONFIG;
-  template.setupStatus = getSetupStatus_();
-  template.stripPreviewParams = Boolean(previewParam || (e && e.parameter && e.parameter.type));
-  return template
-    .evaluate()
-    .setTitle('ระบบจัดการเรื่องร้องเรียนและร้องทุกข์ - สำหรับเจ้าหน้าที่')
-    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1.0');
 }
 
 function include(filename) {
   return HtmlService.createHtmlOutputFromFile(filename).getContent();
 }
 
-function serializeValue_(val) {
+function includeMinified(filename) {
+  var raw = HtmlService.createHtmlOutputFromFile(filename).getContent();
+  return JSON.stringify(JSON.parse(raw));
+}
+
+function getSeedData() {
+  var raw = HtmlService.createHtmlOutputFromFile('03. Seeds').getContent();
+  return JSON.stringify(JSON.parse(raw));
+}
+
+/**
+ * Fetch operational application data exclusively from System Database.
+ * Auto-detects SYSTEM_DATABASE_ID if missing and serializes all Date values.
+ */
+function computeLiveDatabaseFingerprint_(ss) {
+  var props = PropertiesService.getScriptProperties();
+  var dataRevision = props.getProperty('DATA_REVISION') || '0';
+  var locked = props.getProperty('PRIMARY_BOOTSTRAP_LOCKED') || 'false';
+  var primaryId = props.getProperty('PRIMARY_ACCOUNT_ID') || '';
+  var sheetNames = [
+    'Users',
+    'Categories',
+    'Courses',
+    'Questions',
+    'Exams',
+    'Submissions',
+    'Notifications',
+    'ActivityLogs',
+    'Settings',
+    'FileMetadata',
+    'Sessions',
+  ];
+  var parts = [dataRevision, locked, primaryId];
+  for (var i = 0; i < sheetNames.length; i++) {
+    var sh = ss.getSheetByName(sheetNames[i]);
+    if (!sh) {
+      parts.push(sheetNames[i] + ':missing');
+      continue;
+    }
+    var lastRow = sh.getLastRow();
+    var lastCol = sh.getLastColumn();
+    if (lastRow <= 1 || lastCol === 0) {
+      parts.push(sheetNames[i] + ':0');
+    } else {
+      var vals = sh.getRange(1, 1, lastRow, lastCol).getValues();
+      parts.push(sheetNames[i] + ':' + lastRow + ':' + JSON.stringify(vals));
+    }
+  }
+  var digest = Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, parts.join('|'));
+  return bytesToHex_(digest);
+}
+
+function getSyncStatus(activeSessionId, clientFingerprint) {
+  try {
+    var ss = resolveSystemDatabase_();
+    var setupStatus = getSetupStatus_();
+    if (!ss) {
+      return {
+        ok: true,
+        hasData: false,
+        changed: false,
+        fingerprint: '',
+        dataRevision: '0',
+        sessionValid: true,
+        setupStatus: setupStatus,
+      };
+    }
+
+    // Rate-limited Drive trash/restore detection (at most once per 10 seconds)
+    try {
+      var cache = CacheService.getScriptCache();
+      if (!cache.get('drive_reconcile_ts')) {
+        cache.put('drive_reconcile_ts', String(Date.now()), 10);
+        reconcileDriveFileTombstones_(ss);
+      }
+    } catch (driveErr) {
+      Logger.log('[getSyncStatus] Drive reconcile warning: ' + driveErr);
+    }
+
+    var fingerprint = computeLiveDatabaseFingerprint_(ss);
+    var dataRevision = PropertiesService.getScriptProperties().getProperty('DATA_REVISION') || '0';
+    var users = readUsersFromSheet_(ss);
+    var sessionValid = validateActiveSession_(ss, users, activeSessionId);
+    var changed = !clientFingerprint || clientFingerprint !== fingerprint;
+
+    return {
+      ok: true,
+      hasData: true,
+      changed: changed,
+      fingerprint: fingerprint,
+      dataRevision: dataRevision,
+      sessionValid: sessionValid,
+      setupStatus: setupStatus,
+    };
+  } catch (err) {
+    Logger.log('[getSyncStatus] Error: ' + err);
+    return {
+      ok: false,
+      changed: false,
+      error: err && err.message ? err.message : String(err),
+    };
+  }
+}
+
+function resolveAuthenticatedSessionActor_(ss, users, activeSessionId) {
+  if (!activeSessionId) return null;
+  var sessRows = readSheetValues_(ss, 'Sessions');
+  if (!sessRows.length) return null;
+  var nowIso = new Date().toISOString();
+  var cleanSid = normId_(activeSessionId);
+  for (var i = sessRows.length - 1; i >= 0; i--) {
+    if (serializeStr_(sessRows[i][0]) === cleanSid) {
+      var uid = serializeStr_(sessRows[i][1]);
+      var st = serializeStr_(sessRows[i][2]);
+      var exp = serializeStr_(sessRows[i][4]);
+      if (st !== 'active' || (exp && exp <= nowIso)) {
+        return null;
+      }
+      for (var u = 0; u < users.length; u++) {
+        if (users[u].id === uid && users[u].status === 'active') {
+          return { userId: uid, role: users[u].role || 'student', user: users[u] };
+        }
+      }
+      return null;
+    }
+  }
+  return null;
+}
+
+function purgeExpiredSecurityRecords_(ss, nowIso) {
+  try {
+    var cache = CacheService.getScriptCache();
+    if (cache.get('retention_purge_ts')) return;
+    cache.put('retention_purge_ts', String(Date.now()), 3600);
+
+    var sessCutoffIso = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+    var sessRows = readSheetValues_(ss, 'Sessions');
+    if (sessRows.length > 0) {
+      var keptSess = [];
+      for (var i = 0; i < sessRows.length; i++) {
+        var st = serializeStr_(sessRows[i][2]);
+        var exp = serializeStr_(sessRows[i][4]);
+        var revAt = serializeStr_(sessRows[i][5]);
+        var isOldInactive =
+          st !== 'active' &&
+          ((revAt && revAt < sessCutoffIso) || (exp && exp < sessCutoffIso));
+        if (!isOldInactive) keptSess.push(sessRows[i]);
+      }
+      if (keptSess.length !== sessRows.length) {
+        replaceSheetData_(ss, 'Sessions', keptSess);
+      }
+    }
+
+    var tokCutoffIso = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+    var tCols = readAuthTokensHeadersMap_(ss);
+    var tRows = readSheetValues_(ss, 'AuthTokens');
+    if (tRows.length > 0 && tCols.expiresAt !== -1) {
+      var keptTok = [];
+      for (var t = 0; t < tRows.length; t++) {
+        var tUsed = tCols.usedAt !== -1 ? serializeStr_(tRows[t][tCols.usedAt]) : '';
+        var tExp = serializeStr_(tRows[t][tCols.expiresAt]);
+        var isExpiredOrOldUsed = (tExp && tExp < tokCutoffIso) || (tUsed && tUsed < tokCutoffIso);
+        if (!isExpiredOrOldUsed) keptTok.push(tRows[t]);
+      }
+      if (keptTok.length !== tRows.length) {
+        replaceSheetData_(ss, 'AuthTokens', keptTok);
+      }
+    }
+  } catch (purgeErr) {
+    Logger.log('[purgeExpiredSecurityRecords_] Warning: ' + purgeErr);
+  }
+}
+
+function getInitialData(activeSessionId) {
+  try {
+    var ss = resolveSystemDatabase_();
+    if (!ss) {
+      return {
+        ok: true,
+        hasData: false,
+        sessionValid: true,
+        fingerprint: '',
+        dataRevision: '0',
+        syncedAt: new Date().toISOString(),
+        data: null,
+      };
+    }
+
+    // Self-healing integrity verification before reading data (zero write overhead when clean)
+    verifyAndHealIntegrityRegistries_(ss);
+    verifyAndHealTransactionalInvariants_(ss);
+    purgeExpiredSecurityRecords_(ss, new Date().toISOString());
+
+    var mediaSync = reconcileDriveFileTombstones_(ss);
+    var users = readUsersFromSheet_(ss);
+    var sessionValid = validateActiveSession_(ss, users, activeSessionId);
+    var actor = activeSessionId ? resolveAuthenticatedSessionActor_(ss, users, activeSessionId) : null;
+    // Read directly from sheets so direct Google Sheets edits are never masked by CacheService
+    var categories = readCategoriesFromSheet_(ss);
+    var courses = readCoursesFromSheet_(ss);
+    var courseCategoryMap = {};
+    for (var c = 0; c < courses.length; c++) {
+      courseCategoryMap[courses[c].id] = courses[c].categoryId;
+    }
+    var questions = readQuestionsFromSheet_(ss, courseCategoryMap);
+    var exams = readExamsFromSheet_(ss);
+    var submissions = readSubmissionsFromSheet_(ss);
+    var notifications = readNotificationsFromSheet_(ss);
+    var activityLogs = readActivityLogsFromSheet_(ss);
+    var settings = readSettingsFromSheet_(ss);
+    var fingerprint = computeLiveDatabaseFingerprint_(ss);
+    var dataRevision = PropertiesService.getScriptProperties().getProperty('DATA_REVISION') || '0';
+
+    var hasData =
+      users.length > 0 ||
+      categories.length > 0 ||
+      courses.length > 0 ||
+      questions.length > 0 ||
+      exams.length > 0 ||
+      submissions.length > 0 ||
+      notifications.length > 0 ||
+      activityLogs.length > 0 ||
+      settings !== null;
+
+    // PDPA Role-Scoped Data Minimization
+    var scopedUsers = users;
+    var scopedQuestions = questions;
+    var scopedExams = exams;
+    var scopedSubmissions = submissions;
+    var scopedNotifications = notifications;
+    var scopedLogs = activityLogs;
+
+    if (!actor) {
+      // Unauthenticated visitor: zero PII, zero questions/submissions/logs
+      scopedUsers = [];
+      scopedQuestions = [];
+      scopedExams = [];
+      scopedSubmissions = [];
+      scopedNotifications = [];
+      scopedLogs = [];
+    } else if (actor.role === 'student') {
+      scopedUsers = users
+        .filter(function (u) {
+          return u.id === actor.userId || u.role === 'teacher' || u.role === 'admin';
+        })
+        .map(function (u) {
+          if (u.id === actor.userId) return u;
+          return {
+            id: u.id,
+            username: '',
+            email: '',
+            phone: '',
+            password: '',
+            fullName: u.fullName,
+            role: u.role,
+            status: u.status,
+            avatarId: u.avatarId,
+            avatarDataUrl: u.avatarDataUrl,
+            mustChangePassword: false,
+            createdAt: u.createdAt,
+            updatedAt: u.updatedAt,
+          };
+        });
+      scopedSubmissions = submissions.filter(function (s) {
+        return s.studentId === actor.userId;
+      });
+      scopedNotifications = notifications.filter(function (n) {
+        return n.userId === actor.userId;
+      });
+      scopedLogs = [];
+
+      var gradedShowAnswersExamMap = {};
+      for (var si = 0; si < scopedSubmissions.length; si++) {
+        var sub = scopedSubmissions[si];
+        if (sub.status === 'graded') {
+          gradedShowAnswersExamMap[sub.examId] = true;
+        }
+      }
+      var showAnswerExamIds = {};
+      for (var ei = 0; ei < exams.length; ei++) {
+        if (gradedShowAnswersExamMap[exams[ei].id] && exams[ei].showAnswersAfterSubmit) {
+          showAnswerExamIds[exams[ei].id] = true;
+        }
+      }
+      scopedQuestions = questions.map(function (q) {
+        var canSeeAnswers = exams.some(function (ex) {
+          return showAnswerExamIds[ex.id] && Array.isArray(ex.questionIds) && ex.questionIds.indexOf(q.id) !== -1;
+        });
+        if (canSeeAnswers) return q;
+        return {
+          id: q.id,
+          courseId: q.courseId,
+          categoryId: q.categoryId,
+          teacherId: q.teacherId,
+          type: q.type,
+          difficulty: q.difficulty,
+          prompt: q.prompt,
+          options: q.options,
+          correctAnswers: [],
+          explanation: '',
+          points: q.points,
+          imageId: q.imageId,
+          createdAt: q.createdAt,
+          updatedAt: q.updatedAt,
+        };
+      });
+    } else if (actor.role === 'teacher') {
+      scopedUsers = users.map(function (u) {
+        if (u.id === actor.userId) return u;
+        return {
+          id: u.id,
+          username: u.username,
+          email: '',
+          phone: '',
+          password: '',
+          fullName: u.fullName,
+          role: u.role,
+          status: u.status,
+          avatarId: u.avatarId,
+          avatarDataUrl: u.avatarDataUrl,
+          mustChangePassword: false,
+          createdAt: u.createdAt,
+          updatedAt: u.updatedAt,
+        };
+      });
+      scopedNotifications = notifications.filter(function (n) {
+        return n.userId === actor.userId;
+      });
+      scopedLogs = activityLogs.filter(function (l) {
+        return l.actorId === actor.userId;
+      });
+    }
+
+    return {
+      ok: true,
+      hasData: hasData,
+      sessionValid: sessionValid,
+      fingerprint: fingerprint,
+      dataRevision: dataRevision,
+      syncedAt: new Date().toISOString(),
+      mediaSync: mediaSync,
+      data: {
+        users: scopedUsers,
+        categories: categories,
+        courses: courses,
+        questions: scopedQuestions,
+        exams: scopedExams,
+        submissions: scopedSubmissions,
+        notifications: scopedNotifications,
+        activityLogs: scopedLogs,
+        settings: settings,
+      },
+    };
+  } catch (err) {
+    Logger.log('[getInitialData] Error: ' + (err && err.stack ? err.stack : err));
+    return {
+      ok: false,
+      hasData: false,
+      error: err && err.message ? err.message : String(err),
+      syncedAt: new Date().toISOString(),
+    };
+  }
+}
+
+/**
+ * Persist frontend mutations to System Database (Primary Single Source of Truth).
+ */
+function saveAppStatePatch(patch) {
+  if (!patch || typeof patch !== 'object') {
+    return { ok: false, error: 'Invalid patch payload' };
+  }
+
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) {
+    return { ok: false, error: 'Server busy, please retry' };
+  }
+
+  try {
+    var ss = resolveSystemDatabase_();
+    if (!ss) {
+      return { ok: false, error: 'System Database not initialized' };
+    }
+
+    var nowIso = new Date().toISOString();
+    var props = PropertiesService.getScriptProperties();
+    var currentRevision = props.getProperty('DATA_REVISION') || '0';
+
+    // Server-side RBAC enforcement when activeSessionId is supplied
+    if (patch.activeSessionId) {
+      var authUsers = readUsersFromSheet_(ss);
+      var actor = resolveAuthenticatedSessionActor_(ss, authUsers, patch.activeSessionId);
+      if (!actor) {
+        return { ok: false, errorCode: 'UNAUTHORIZED' };
+      }
+      if ((patch.settings || Array.isArray(patch.categories) || Array.isArray(patch.courses)) && actor.role !== 'admin') {
+        return { ok: false, errorCode: 'FORBIDDEN' };
+      }
+      if ((Array.isArray(patch.questions) || Array.isArray(patch.exams)) && actor.role !== 'admin' && actor.role !== 'teacher') {
+        return { ok: false, errorCode: 'FORBIDDEN' };
+      }
+      if (Array.isArray(patch.users) && actor.role !== 'admin') {
+        // Non-admin users may only update their own profile fields (never role/status)
+        patch.users = authUsers.map(function (existingU) {
+          if (existingU.id !== actor.userId) return existingU;
+          var incomingSelf = null;
+          for (var iu = 0; iu < patch.users.length; iu++) {
+            if (patch.users[iu] && patch.users[iu].id === actor.userId) {
+              incomingSelf = patch.users[iu];
+              break;
+            }
+          }
+          if (!incomingSelf) return existingU;
+          return {
+            id: existingU.id,
+            username: existingU.username,
+            email: incomingSelf.email !== undefined ? incomingSelf.email : existingU.email,
+            phone: incomingSelf.phone !== undefined ? incomingSelf.phone : existingU.phone,
+            password: '',
+            fullName: incomingSelf.fullName !== undefined ? incomingSelf.fullName : existingU.fullName,
+            role: existingU.role,
+            status: existingU.status,
+            avatarId: incomingSelf.avatarId !== undefined ? incomingSelf.avatarId : existingU.avatarId,
+            avatarDataUrl: incomingSelf.avatarDataUrl !== undefined ? incomingSelf.avatarDataUrl : existingU.avatarDataUrl,
+            mustChangePassword: existingU.mustChangePassword,
+            createdAt: existingU.createdAt,
+            updatedAt: nowIso,
+          };
+        });
+      }
+      if (Array.isArray(patch.submissions) && actor.role === 'student') {
+        var existingSubs = readSubmissionsFromSheet_(ss);
+        var ownSubMap = {};
+        for (var ps = 0; ps < patch.submissions.length; ps++) {
+          var subItem = patch.submissions[ps];
+          if (subItem && subItem.studentId === actor.userId) {
+            ownSubMap[subItem.id] = subItem;
+          }
+        }
+        var mergedSubs = [];
+        for (var es = 0; es < existingSubs.length; es++) {
+          var exSub = existingSubs[es];
+          if (exSub.studentId === actor.userId && ownSubMap[exSub.id]) {
+            mergedSubs.push(ownSubMap[exSub.id]);
+            delete ownSubMap[exSub.id];
+          } else {
+            mergedSubs.push(exSub);
+          }
+        }
+        var remainingOwnIds = Object.keys(ownSubMap);
+        for (var rs = 0; rs < remainingOwnIds.length; rs++) {
+          mergedSubs.push(ownSubMap[remainingOwnIds[rs]]);
+        }
+        patch.submissions = mergedSubs;
+      }
+    }
+
+    // Optimistic locking check when client provides expectedRevision on shared-entity mutations
+    if (patch.expectedRevision && String(patch.expectedRevision) !== String(currentRevision)) {
+      var hasSharedMutation =
+        Array.isArray(patch.exams) ||
+        Array.isArray(patch.courses) ||
+        Array.isArray(patch.questions) ||
+        Boolean(patch.settings);
+      if (hasSharedMutation && patch.expectedUpdatedAtMap && typeof patch.expectedUpdatedAtMap === 'object') {
+        var conflictFound = false;
+        var checkUpdatedMap = patch.expectedUpdatedAtMap;
+        var checkList = function (serverItems) {
+          for (var si = 0; si < serverItems.length; si++) {
+            var sItem = serverItems[si];
+            var expTs = checkUpdatedMap[sItem.id];
+            if (expTs && sItem.updatedAt && sItem.updatedAt > expTs) {
+              conflictFound = true;
+              break;
+            }
+          }
+        };
+        if (Array.isArray(patch.exams)) checkList(readExamsFromSheet_(ss));
+        if (!conflictFound && Array.isArray(patch.courses)) checkList(readCoursesFromSheet_(ss));
+        if (!conflictFound && Array.isArray(patch.questions)) checkList(readQuestionsFromSheet_(ss, {}));
+        if (conflictFound) {
+          return {
+            ok: false,
+            errorCode: 'CONFLICT',
+            latestDataRevision: currentRevision,
+          };
+        }
+      }
+    }
+
+    if (Array.isArray(patch.users)) {
+      var props = PropertiesService.getScriptProperties();
+      var primaryAccountId = props.getProperty('PRIMARY_ACCOUNT_ID') || '';
+      var prevHashMap = readUserPasswordHashesMap_(ss);
+      var prevUsers = readUsersFromSheet_(ss);
+      var prevUserById = {};
+      var prevPwdById = {};
+      for (var p = 0; p < prevUsers.length; p++) {
+        prevUserById[prevUsers[p].id] = prevUsers[p];
+        prevPwdById[prevUsers[p].id] = prevHashMap[prevUsers[p].id] || '';
+      }
+
+      var usersToWrite = patch.users.map(function (u) {
+        var prevUser = prevUserById[u.id];
+        var existingHash = prevHashMap[u.id] || '';
+        // Protect Primary Account from suspension, demotion, or external password overwrite
+        var isPrimary = Boolean(primaryAccountId && u.id === primaryAccountId);
+        var safeRole = isPrimary ? 'admin' : u.role;
+        var safeStatus = isPrimary ? 'active' : u.status;
+        var nextPwd = (!isPrimary && u.password)
+          ? (isCodePbkdf2Hash_(u.password) ? u.password : hashCodePasswordPbkdf2_(u.password))
+          : existingHash;
+        return {
+          id: normId_(u.id),
+          username: normLower_(u.username),
+          email: normLower_(u.email),
+          phone: normPhone_(u.phone),
+          password: nextPwd,
+          fullName: normText_(u.fullName),
+          role: safeRole,
+          status: safeStatus,
+          avatarId: u.avatarId,
+          avatarDataUrl: u.avatarDataUrl,
+          mustChangePassword: u.mustChangePassword,
+          createdAt: u.createdAt,
+          updatedAt: u.updatedAt,
+        };
+      });
+
+      replaceSheetData_(ss, 'Users', mapUsersToRows_(usersToWrite));
+      syncUserFileMetadata_(ss, usersToWrite, nowIso);
+      updateForcePasswordResetIdsFromUsers_(usersToWrite, prevPwdById);
+      saveUserRoleStatusRegistry_(usersToWrite);
+      // Immediate session revocation on suspension, inactive status, role change, or admin password reset
+      var pwdChangedById = {};
+      for (var pi = 0; pi < patch.users.length; pi++) {
+        var pu = patch.users[pi];
+        if (pu && pu.id && pu.password) {
+          pwdChangedById[normId_(pu.id)] = true;
+        }
+      }
+      for (var su = 0; su < usersToWrite.length; su++) {
+        var curU = usersToWrite[su];
+        var prevU = prevUserById[curU.id];
+        if (
+          curU &&
+          (curU.status === 'suspended' ||
+            curU.status === 'inactive' ||
+            (prevU && prevU.role !== curU.role) ||
+            pwdChangedById[curU.id])
+        ) {
+          revokeSessionsForUser_(ss, curU.id, nowIso);
+        }
+      }
+    }
+    if (Array.isArray(patch.categories)) {
+      var normCategories = patch.categories.map(function (c) {
+        return {
+          id: normId_(c.id),
+          name: normText_(c.name),
+          description: normText_(c.description),
+          createdAt: c.createdAt,
+        };
+      });
+      replaceSheetData_(ss, 'Categories', mapCategoriesToRows_(normCategories));
+      invalidateReferenceCache_('ref_categories');
+    }
+    if (Array.isArray(patch.courses)) {
+      var normCourses = patch.courses.map(function (c) {
+        return {
+          id: normId_(c.id),
+          code: normUpper_(c.code),
+          name: normText_(c.name),
+          description: normText_(c.description),
+          categoryId: normId_(c.categoryId),
+          teacherId: normId_(c.teacherId),
+          createdAt: c.createdAt,
+          updatedAt: c.updatedAt,
+        };
+      });
+      replaceSheetData_(ss, 'Courses', mapCoursesToRows_(normCourses));
+      invalidateReferenceCache_('ref_courses');
+    }
+    if (Array.isArray(patch.questions)) {
+      replaceSheetData_(ss, 'Questions', mapQuestionsToRows_(patch.questions));
+    }
+    if (Array.isArray(patch.exams)) {
+      replaceSheetData_(ss, 'Exams', mapExamsToRows_(patch.exams));
+    }
+    if (Array.isArray(patch.submissions)) {
+      replaceSheetData_(ss, 'Submissions', mapSubmissionsToRows_(patch.submissions));
+    }
+    if (Array.isArray(patch.notifications)) {
+      var prevNotifications = readNotificationsFromSheet_(ss);
+      replaceSheetData_(ss, 'Notifications', mapNotificationsToRows_(patch.notifications));
+      PropertiesService.getScriptProperties().setProperty('DATA_REVISION', String(Date.now()));
+      try {
+        if (typeof dispatchNewExamNotifications_ === 'function') {
+          dispatchNewExamNotifications_(ss, prevNotifications, patch.notifications);
+        }
+      } catch (mailErr) {
+        Logger.log('[saveAppStatePatch] Non-fatal exam notification email warning: ' + mailErr);
+      }
+    }
+    if (Array.isArray(patch.activityLogs)) {
+      replaceSheetData_(ss, 'ActivityLogs', mapActivityLogsToRows_(patch.activityLogs));
+    }
+    if (patch.settings && typeof patch.settings === 'object') {
+      replaceSheetData_(ss, 'Settings', mapSettingsToRows_(patch.settings, nowIso));
+      saveSettingsIntegrityRegistry_(patch.settings);
+      invalidateReferenceCache_('ref_settings');
+    }
+
+    // Non-fatal OLTP -> OLAP sync for lifecycle-impacting mutations (skip high-frequency draft-only saves)
+    var hasLifecycleMutation =
+      Array.isArray(patch.exams) ||
+      Array.isArray(patch.courses) ||
+      Array.isArray(patch.questions) ||
+      Array.isArray(patch.users) ||
+      (Array.isArray(patch.submissions) &&
+        patch.submissions.some(function (s) { return s && s.status !== 'in_progress'; }));
+
+    if (hasLifecycleMutation) {
+      try {
+        syncReportingDatabaseInternal_();
+      } catch (syncErr) {
+        Logger.log('[saveAppStatePatch] Non-fatal reporting sync warning: ' + syncErr);
+      }
+    }
+
+    var nextRev = String(Date.now());
+    PropertiesService.getScriptProperties().setProperty('DATA_REVISION', nextRev);
+
+    return { ok: true, syncedAt: nowIso, dataRevision: nextRev };
+  } catch (err) {
+    Logger.log('[saveAppStatePatch] Error: ' + (err && err.stack ? err.stack : err));
+    return { ok: false, error: err && err.message ? err.message : String(err) };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * Atomic batch notification endpoint (Mark Read / Mark Unread / Mark All Read / Dismiss / Clear All).
+ */
+function batchUpdateNotifications(userId, action, targetIds) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) {
+    return { ok: false, error: 'Server busy, please retry' };
+  }
+
+  try {
+    var ss = resolveSystemDatabase_();
+    if (!ss) return { ok: false, error: 'System Database not initialized' };
+
+    var existing = readNotificationsFromSheet_(ss);
+    var targetSet = {};
+    var ids = Array.isArray(targetIds) ? targetIds : [];
+    for (var i = 0; i < ids.length; i++) {
+      targetSet[String(ids[i])] = true;
+    }
+
+    var updated = [];
+    for (var n = 0; n < existing.length; n++) {
+      var item = existing[n];
+      if (action === 'mark_read' && targetSet[item.id]) {
+        item.isRead = true;
+        updated.push(item);
+      } else if (action === 'mark_unread' && targetSet[item.id]) {
+        item.isRead = false;
+        updated.push(item);
+      } else if (action === 'mark_all_read' && item.userId === userId) {
+        item.isRead = true;
+        updated.push(item);
+      } else if (action === 'dismiss' && targetSet[item.id]) {
+        continue;
+      } else if (action === 'clear_all' && item.userId === userId) {
+        continue;
+      } else {
+        updated.push(item);
+      }
+    }
+
+    replaceSheetData_(ss, 'Notifications', mapNotificationsToRows_(updated));
+    return { ok: true, count: updated.length };
+  } catch (err) {
+    Logger.log('[batchUpdateNotifications] Error: ' + (err && err.stack ? err.stack : err));
+    return { ok: false, error: err && err.message ? err.message : String(err) };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function createAuthSession(userId, sessionId, expiresAt) {
+  if (!userId || !sessionId) return { ok: false };
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return { ok: false };
+  try {
+    var ss = resolveSystemDatabase_();
+    if (!ss) return { ok: false };
+    var nowIso = new Date().toISOString();
+    var rows = readSheetValues_(ss, 'Sessions');
+    // Prune expired sessions and append the new session in one batch write
+    var kept = [];
+    for (var i = 0; i < rows.length; i++) {
+      var st = serializeStr_(rows[i][2]);
+      var exp = serializeStr_(rows[i][4]);
+      if (st === 'active' && exp && exp <= nowIso) {
+        rows[i][2] = 'expired';
+      }
+      kept.push(rows[i]);
+    }
+    kept.push([sessionId, userId, 'active', nowIso, expiresAt || '', '']);
+    replaceSheetData_(ss, 'Sessions', kept);
+    return { ok: true, sessionId: sessionId };
+  } catch (err) {
+    Logger.log('[createAuthSession] Error: ' + err);
+    return { ok: false };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function revokeAuthSession(sessionId, userId) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return { ok: false };
+  try {
+    var ss = resolveSystemDatabase_();
+    if (!ss) return { ok: false };
+    var nowIso = new Date().toISOString();
+    var rows = readSheetValues_(ss, 'Sessions');
+    var changed = false;
+    for (var i = 0; i < rows.length; i++) {
+      var rowSid = serializeStr_(rows[i][0]);
+      var rowUid = serializeStr_(rows[i][1]);
+      var rowSt = serializeStr_(rows[i][2]);
+      if (rowSt === 'active' && ((sessionId && rowSid === sessionId) || (!sessionId && userId && rowUid === userId))) {
+        rows[i][2] = 'revoked';
+        rows[i][5] = nowIso;
+        changed = true;
+      }
+    }
+    if (changed) {
+      replaceSheetData_(ss, 'Sessions', rows);
+    }
+    return { ok: true };
+  } catch (err) {
+    Logger.log('[revokeAuthSession] Error: ' + err);
+    return { ok: false };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function revokeSessionsForUser_(ss, userId, nowIso, exceptSessionId) {
+  var rows = readSheetValues_(ss, 'Sessions');
+  var changed = false;
+  var cleanUserId = normId_(userId);
+  var cleanExcept = normId_(exceptSessionId);
+  for (var i = 0; i < rows.length; i++) {
+    var sid = serializeStr_(rows[i][0]);
+    if (
+      serializeStr_(rows[i][1]) === cleanUserId &&
+      serializeStr_(rows[i][2]) === 'active' &&
+      (!cleanExcept || sid !== cleanExcept)
+    ) {
+      rows[i][2] = 'revoked';
+      rows[i][5] = nowIso;
+      changed = true;
+    }
+  }
+  if (changed) {
+    replaceSheetData_(ss, 'Sessions', rows);
+  }
+}
+
+/**
+ * Fetch reporting and analytics exclusively from Reporting Database.
+ */
+function getReportingData() {
+  try {
+    var repSs = resolveReportingDatabase_();
+    if (!repSs) {
+      return { ok: false, error: 'Reporting Database not initialized' };
+    }
+
+    var props = PropertiesService.getScriptProperties();
+    return {
+      ok: true,
+      syncedAt: new Date().toISOString(),
+      lastSyncAt: props.getProperty('DATABASE_LAST_SYNC_AT') || '',
+      executiveSummary: readRawSheetObjects_(repSs, 'ExecutiveSummary'),
+      examAnalytics: readRawSheetObjects_(repSs, 'ExamAnalytics'),
+      coursePerformance: readRawSheetObjects_(repSs, 'CoursePerformance'),
+      studentPerformance: readRawSheetObjects_(repSs, 'StudentPerformance'),
+      dailyActivitySummary: readRawSheetObjects_(repSs, 'DailyActivitySummary'),
+      pendingGradingQueue: readRawSheetObjects_(repSs, 'PendingGradingQueue'),
+      syncMetadata: readRawSheetObjects_(repSs, 'SyncMetadata'),
+    };
+  } catch (err) {
+    Logger.log('[getReportingData] Error: ' + (err && err.stack ? err.stack : err));
+    return { ok: false, error: err && err.message ? err.message : String(err) };
+  }
+}
+
+/**
+ * Automated batch synchronization from System Database to Reporting Database.
+ * Reporting Database failures never compromise primary operational data.
+ */
+function syncReportingDatabase() {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) {
+    return { ok: false, error: 'Could not acquire lock for syncReportingDatabase' };
+  }
+
+  try {
+    return syncReportingDatabaseInternal_();
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function syncReportingDatabaseInternal_() {
+  var props = PropertiesService.getScriptProperties();
+  if (props.getProperty('DATABASE_SYNC_ENABLED') === 'false') {
+    return { ok: true, skipped: true, reason: 'Sync disabled' };
+  }
+
+  try {
+    props.setProperty('DATABASE_SYNC_STATUS', 'syncing');
+
+    var sysSs = resolveSystemDatabase_();
+    var repSs = resolveReportingDatabase_();
+    if (!sysSs || !repSs) {
+      props.setProperty('DATABASE_SYNC_STATUS', 'skipped');
+      return { ok: false, error: 'Databases not initialized' };
+    }
+
+    var nowIso = new Date().toISOString();
+    var users = readUsersFromSheet_(sysSs);
+    var courses = readCoursesFromSheet_(sysSs);
+    var questions = readQuestionsFromSheet_(sysSs);
+    var exams = readExamsFromSheet_(sysSs);
+    var submissions = readSubmissionsFromSheet_(sysSs);
+    var activityLogs = readActivityLogsFromSheet_(sysSs);
+
+    // 1. ExamAnalytics
+    var examRows = exams.map(function (exam) {
+      var subs = submissions.filter(function (s) { return s.examId === exam.id; });
+      var graded = subs.filter(function (s) { return s.status === 'graded' && s.totalScore !== null; });
+      var pending = subs.filter(function (s) { return s.status === 'submitted'; });
+      var totalScoreSum = 0;
+      var pctSum = 0;
+      var passedCount = 0;
+      var highest = null;
+      var lowest = null;
+
+      for (var i = 0; i < graded.length; i++) {
+        var g = graded[i];
+        var sc = Number(g.totalScore || 0);
+        var pct = Number(g.percentage || 0);
+        totalScoreSum += sc;
+        pctSum += pct;
+        if (g.passed) passedCount++;
+        if (highest === null || sc > highest) highest = sc;
+        if (lowest === null || sc < lowest) lowest = sc;
+      }
+
+      var avgScore = graded.length ? Math.round((totalScoreSum / graded.length) * 100) / 100 : 0;
+      var avgPct = graded.length ? Math.round((pctSum / graded.length) * 100) / 100 : 0;
+      var passRate = graded.length ? Math.round((passedCount / graded.length) * 10000) / 100 : 0;
+
+      return [
+        exam.id,
+        exam.title,
+        exam.courseId,
+        exam.teacherId,
+        exam.status,
+        (exam.assignedStudentIds || []).length,
+        subs.length,
+        graded.length,
+        pending.length,
+        avgScore,
+        avgPct,
+        passRate,
+        highest === null ? 0 : highest,
+        lowest === null ? 0 : lowest,
+        nowIso,
+      ];
+    });
+    replaceSheetData_(repSs, 'ExamAnalytics', examRows);
+
+    // 2. CoursePerformance
+    var courseRows = courses.map(function (course) {
+      var cQuestions = questions.filter(function (q) { return q.courseId === course.id; });
+      var cExams = exams.filter(function (e) { return e.courseId === course.id; });
+      var examIdMap = {};
+      for (var e = 0; e < cExams.length; e++) examIdMap[cExams[e].id] = true;
+      var cSubs = submissions.filter(function (s) { return Boolean(examIdMap[s.examId]); });
+      var graded = cSubs.filter(function (s) { return s.status === 'graded' && s.percentage !== null; });
+
+      var pctSum = 0;
+      var passedCount = 0;
+      for (var i = 0; i < graded.length; i++) {
+        pctSum += Number(graded[i].percentage || 0);
+        if (graded[i].passed) passedCount++;
+      }
+
+      return [
+        course.id,
+        course.code,
+        course.name,
+        course.categoryId,
+        course.teacherId,
+        cQuestions.length,
+        cExams.length,
+        cSubs.length,
+        graded.length ? Math.round((pctSum / graded.length) * 100) / 100 : 0,
+        graded.length ? Math.round((passedCount / graded.length) * 10000) / 100 : 0,
+        nowIso,
+      ];
+    });
+    replaceSheetData_(repSs, 'CoursePerformance', courseRows);
+
+    // 3. StudentPerformance
+    var students = users.filter(function (u) { return u.role === 'student'; });
+    var studentRows = students.map(function (stu) {
+      var sSubs = submissions.filter(function (s) { return s.studentId === stu.id; });
+      var graded = sSubs.filter(function (s) { return s.status === 'graded' && s.percentage !== null; });
+      var passed = graded.filter(function (s) { return s.passed === true; });
+      var failed = graded.filter(function (s) { return s.passed === false; });
+      var pctSum = 0;
+      var lastSub = '';
+      for (var i = 0; i < sSubs.length; i++) {
+        var dt = sSubs[i].submittedAt || sSubs[i].startedAt || '';
+        if (dt && dt > lastSub) lastSub = dt;
+      }
+      for (var j = 0; j < graded.length; j++) {
+        pctSum += Number(graded[j].percentage || 0);
+      }
+
+      return [
+        stu.id,
+        stu.username,
+        stu.fullName,
+        sSubs.length,
+        graded.length,
+        passed.length,
+        failed.length,
+        graded.length ? Math.round((pctSum / graded.length) * 100) / 100 : 0,
+        lastSub,
+        nowIso,
+      ];
+    });
+    replaceSheetData_(repSs, 'StudentPerformance', studentRows);
+
+    // 4. DailyActivitySummary
+    var dailyMap = {};
+    var ensureDay = function (dayKey) {
+      if (!dailyMap[dayKey]) {
+        dailyMap[dayKey] = { subs: 0, graded: 0, passed: 0, logs: 0 };
+      }
+      return dailyMap[dayKey];
+    };
+    for (var s = 0; s < submissions.length; s++) {
+      var sub = submissions[s];
+      var sDate = (sub.submittedAt || sub.startedAt || '').slice(0, 10);
+      if (sDate) {
+        var dEntry = ensureDay(sDate);
+        dEntry.subs++;
+        if (sub.status === 'graded') dEntry.graded++;
+        if (sub.passed === true) dEntry.passed++;
+      }
+    }
+    for (var l = 0; l < activityLogs.length; l++) {
+      var lDate = (activityLogs[l].createdAt || '').slice(0, 10);
+      if (lDate) {
+        ensureDay(lDate).logs++;
+      }
+    }
+    var dayKeys = Object.keys(dailyMap).sort();
+    var dailyRows = dayKeys.map(function (dk) {
+      var d = dailyMap[dk];
+      return [dk, d.subs, d.graded, d.passed, d.logs, nowIso];
+    });
+    replaceSheetData_(repSs, 'DailyActivitySummary', dailyRows);
+
+    // 5. PendingGradingQueue (Exception / SLA Queue)
+    var examMap = {};
+    for (var em = 0; em < exams.length; em++) examMap[exams[em].id] = exams[em];
+    var userMap = {};
+    for (var um = 0; um < users.length; um++) userMap[users[um].id] = users[um];
+
+    var pendingQueueRows = submissions
+      .filter(function (s) { return s.status === 'submitted'; })
+      .map(function (s) {
+        var ex = examMap[s.examId] || {};
+        var st = userMap[s.studentId] || {};
+        return [
+          s.id,
+          s.examId,
+          ex.title || '',
+          s.studentId,
+          st.fullName || '',
+          ex.teacherId || '',
+          s.submittedAt || s.startedAt || '',
+          nowIso,
+        ];
+      });
+    replaceSheetData_(repSs, 'PendingGradingQueue', pendingQueueRows);
+
+    // 6. ExecutiveSummary (Top-level KPIs)
+    var allGraded = submissions.filter(function (s) { return s.status === 'graded' && s.percentage !== null; });
+    var totalGradedPct = 0;
+    var totalPassed = 0;
+    for (var ag = 0; ag < allGraded.length; ag++) {
+      totalGradedPct += Number(allGraded[ag].percentage || 0);
+      if (allGraded[ag].passed === true) totalPassed++;
+    }
+    var execRows = [
+      ['total_exams', 'จำนวนข้อสอบทั้งหมด', exams.length, 'รายการ', nowIso],
+      ['published_exams', 'ข้อสอบที่เปิดสอบอยู่', exams.filter(function (e) { return e.status === 'published'; }).length, 'รายการ', nowIso],
+      ['total_courses', 'จำนวนรายวิชาทั้งหมด', courses.length, 'รายวิชา', nowIso],
+      ['total_questions', 'คลังข้อสอบทั้งหมด', questions.length, 'ข้อ', nowIso],
+      ['total_students', 'จำนวนผู้เรียนทั้งหมด', students.length, 'คน', nowIso],
+      ['total_submissions', 'จำนวนการส่งข้อสอบทั้งหมด', submissions.length, 'ครั้ง', nowIso],
+      ['graded_submissions', 'ตรวจให้คะแนนแล้ว', allGraded.length, 'ครั้ง', nowIso],
+      ['pending_grading', 'รอตรวจให้คะแนน', pendingQueueRows.length, 'ครั้ง', nowIso],
+      ['overall_avg_percentage', 'คะแนนเฉลี่ยรวม', allGraded.length ? Math.round((totalGradedPct / allGraded.length) * 100) / 100 : 0, '%', nowIso],
+      ['overall_pass_rate', 'อัตราการสอบผ่านรวม', allGraded.length ? Math.round((totalPassed / allGraded.length) * 10000) / 100 : 0, '%', nowIso],
+    ];
+    replaceSheetData_(repSs, 'ExecutiveSummary', execRows);
+
+    // 7. SyncMetadata via batch setValues
+    var totalProcessed =
+      execRows.length + examRows.length + courseRows.length +
+      studentRows.length + dailyRows.length + pendingQueueRows.length;
+    var syncSheet = repSs.getSheetByName('SyncMetadata');
+    if (syncSheet) {
+      var nextSyncRow = syncSheet.getLastRow() + 1;
+      syncSheet.getRange(nextSyncRow, 1, 1, 6).setValues([[
+        'sync-' + Date.now(),
+        props.getProperty('DATABASE_SYNC_MODE') || 'batch',
+        'success',
+        totalProcessed,
+        'Synced ExamAnalytics, CoursePerformance, StudentPerformance, DailyActivitySummary',
+        nowIso,
+      ]]);
+    }
+
+    props.setProperty('DATABASE_SYNC_STATUS', 'synced');
+    props.setProperty('DATABASE_LAST_SYNC_AT', nowIso);
+
+    return { ok: true, recordsProcessed: totalProcessed, syncedAt: nowIso };
+  } catch (err) {
+    props.setProperty('DATABASE_SYNC_STATUS', 'error');
+    Logger.log('[syncReportingDatabase] Error: ' + (err && err.stack ? err.stack : err));
+    return { ok: false, error: err && err.message ? err.message : String(err) };
+  }
+}
+
+/* ============================================================================
+ * Dual Database Auto-Detection & Serialization Helpers
+ * ========================================================================== */
+
+function resolveSystemDatabase_() {
+  var props = PropertiesService.getScriptProperties();
+  var dbId = props.getProperty('SYSTEM_DATABASE_ID');
+  var systemName = props.getProperty('SYSTEM_NAME') || 'ระบบข้อสอบออนไลน์';
+  var expectedName = props.getProperty('SYSTEM_DATABASE_NAME') || (systemName + ' - System Database');
+
+  var ss = openValidatedSpreadsheet_(dbId, expectedName, ['Users', 'Exams', 'Questions']);
+  if (ss) {
+    if (ss.getId() !== dbId) {
+      props.setProperty('SYSTEM_DATABASE_ID', ss.getId());
+    }
+    return ss;
+  }
+  return null;
+}
+
+function resolveReportingDatabase_() {
+  var props = PropertiesService.getScriptProperties();
+  var dbId = props.getProperty('REPORTING_DATABASE_ID');
+  var systemName = props.getProperty('SYSTEM_NAME') || 'ระบบข้อสอบออนไลน์';
+  var expectedName = props.getProperty('REPORTING_DATABASE_NAME') || (systemName + ' - Reporting Database');
+
+  var ss = openValidatedSpreadsheet_(dbId, expectedName, ['ExamAnalytics', 'CoursePerformance']);
+  if (ss) {
+    if (ss.getId() !== dbId) {
+      props.setProperty('REPORTING_DATABASE_ID', ss.getId());
+    }
+    return ss;
+  }
+  return null;
+}
+
+function openValidatedSpreadsheet_(savedId, expectedName, requiredSheets) {
+  if (savedId) {
+    try {
+      var cache = CacheService.getScriptCache();
+      var cacheKey = 'schema_ok_' + savedId;
+      if (cache.get(cacheKey) === '1') {
+        return SpreadsheetApp.openById(savedId);
+      }
+      var f = DriveApp.getFileById(savedId);
+      if (!f.isTrashed()) {
+        var ss = SpreadsheetApp.openById(savedId);
+        if (hasRequiredSheets_(ss, requiredSheets)) {
+          cache.put(cacheKey, '1', 300);
+          return ss;
+        }
+      }
+    } catch (e) {
+      // Auto-detect below
+    }
+  }
+
+  // Auto-detect by exact spreadsheet name in Drive
+  var files = DriveApp.getFilesByName(expectedName);
+  while (files.hasNext()) {
+    var candidate = files.next();
+    if (!candidate.isTrashed() && candidate.getMimeType() === MimeType.GOOGLE_SHEETS) {
+      try {
+        var candidateSs = SpreadsheetApp.openById(candidate.getId());
+        if (hasRequiredSheets_(candidateSs, requiredSheets)) {
+          return candidateSs;
+        }
+      } catch (e) {
+        // Continue searching
+      }
+    }
+  }
+  return null;
+}
+
+function hasRequiredSheets_(ss, requiredSheets) {
+  if (!ss) return false;
+  for (var i = 0; i < requiredSheets.length; i++) {
+    if (!ss.getSheetByName(requiredSheets[i])) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function serializeCell_(val) {
   if (val instanceof Date) {
     return val.toISOString();
   }
   return val;
 }
 
-function getSystemDatabase_() {
-  const props = PropertiesService.getScriptProperties();
-  let sysId = props.getProperty(SETUP_CONSTANTS.PROPS.SYSTEM_DATABASE_ID);
-  let ss = null;
-
-  if (sysId) {
-    try {
-      const file = DriveApp.getFileById(sysId);
-      if (!file.isTrashed()) {
-        ss = SpreadsheetApp.openById(sysId);
-      }
-    } catch (e) {
-      sysId = null;
-    }
-  }
-
-  if (!ss) {
-    const files = DriveApp.getFilesByName(SETUP_CONSTANTS.SYSTEM_DATABASE_NAME);
-    while (files.hasNext()) {
-      const f = files.next();
-      if (!f.isTrashed() && f.getMimeType() === MimeType.GOOGLE_SHEETS) {
-        ss = SpreadsheetApp.openById(f.getId());
-        props.setProperty(SETUP_CONSTANTS.PROPS.SYSTEM_DATABASE_ID, ss.getId());
-        break;
-      }
-    }
-  }
-
-  if (!ss) {
-    const setupRes = initialSetup();
-    ss = SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty(SETUP_CONSTANTS.PROPS.SYSTEM_DATABASE_ID));
-    return ss;
-  }
-
-  // Only run schema creation when a required sheet is actually missing
-  const existingNames = ss.getSheets().map(function (s) { return s.getName(); });
-  const hasMissing = Object.keys(SYSTEM_SCHEMAS).some(function (name) {
-    return existingNames.indexOf(name) === -1;
-  });
-  if (hasMissing) {
-    createSheetSchemas(ss, SYSTEM_SCHEMAS);
-  }
-  return ss;
+function serializeStr_(val) {
+  if (val === null || val === undefined) return '';
+  if (val instanceof Date) return val.toISOString();
+  return String(val);
 }
 
-function getReportingDatabase_() {
-  const props = PropertiesService.getScriptProperties();
-  let repId = props.getProperty(SETUP_CONSTANTS.PROPS.REPORTING_DATABASE_ID);
-  let ss = null;
-
-  if (repId) {
-    try {
-      const file = DriveApp.getFileById(repId);
-      if (!file.isTrashed()) {
-        ss = SpreadsheetApp.openById(repId);
-      }
-    } catch (e) {
-      repId = null;
-    }
-  }
-
-  if (!ss) {
-    const files = DriveApp.getFilesByName(SETUP_CONSTANTS.REPORTING_DATABASE_NAME);
-    while (files.hasNext()) {
-      const f = files.next();
-      if (!f.isTrashed() && f.getMimeType() === MimeType.GOOGLE_SHEETS) {
-        ss = SpreadsheetApp.openById(f.getId());
-        props.setProperty(SETUP_CONSTANTS.PROPS.REPORTING_DATABASE_ID, ss.getId());
-        break;
-      }
-    }
-  }
-
-  if (!ss) {
-    initialSetup();
-    ss = SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty(SETUP_CONSTANTS.PROPS.REPORTING_DATABASE_ID));
-    return ss;
-  }
-
-  createSheetSchemas(ss, REPORTING_SCHEMAS);
-  return ss;
+function serializeBool_(val) {
+  if (typeof val === 'boolean') return val;
+  if (typeof val === 'string') return val.toLowerCase() === 'true';
+  return Boolean(val);
 }
 
-function sheetToSerializedObjects_(sheet) {
-  if (!sheet || sheet.getLastRow() < 2) return [];
-  const values = sheet.getDataRange().getValues();
-  const headers = values[0];
-  const result = [];
-  for (let i = 1; i < values.length; i++) {
-    const rowObj = {};
-    for (let j = 0; j < headers.length; j++) {
-      rowObj[headers[j]] = serializeValue_(values[i][j]);
-    }
-    result.push(rowObj);
-  }
-  return result;
-}
-
-function parseJsonSafe_(str, fallback) {
-  if (!str) return fallback;
-  if (typeof str !== 'string') return str;
+function parseJsonSafe_(val, fallback) {
+  if (val === null || val === undefined || val === '') return fallback;
+  if (typeof val !== 'string') return val;
   try {
-    return JSON.parse(str);
+    return JSON.parse(val);
   } catch (e) {
     return fallback;
   }
 }
 
-function bumpDataRevision_() {
-  try {
-    const props = PropertiesService.getScriptProperties();
-    const next = Number(props.getProperty('DATA_REVISION') || '0') + 1;
-    props.setProperty('DATA_REVISION', String(next));
-    return next;
-  } catch (e) {
-    return 0;
+function readSheetValues_(ss, sheetName) {
+  var sheet = ss.getSheetByName(sheetName);
+  if (!sheet || sheet.getLastRow() <= 1) return [];
+  var lastRow = sheet.getLastRow();
+  var lastCol = sheet.getLastColumn();
+  return sheet.getRange(2, 1, lastRow - 1, lastCol).getValues();
+}
+
+function normLower_(val) {
+  return String(val === null || val === undefined ? '' : val).trim().toLowerCase();
+}
+
+function normUpper_(val) {
+  return String(val === null || val === undefined ? '' : val).trim().toUpperCase();
+}
+
+function normPhone_(val) {
+  return String(val === null || val === undefined ? '' : val).replace(/[\s-]/g, '');
+}
+
+function normText_(val) {
+  return String(val === null || val === undefined ? '' : val).trim();
+}
+
+function normId_(val) {
+  return String(val === null || val === undefined ? '' : val).trim();
+}
+
+function replaceSheetData_(ss, sheetName, rows) {
+  var sheet = ss.getSheetByName(sheetName);
+  if (!sheet) return;
+  var lastRow = sheet.getLastRow();
+  var lastCol = sheet.getLastColumn();
+  if (lastRow > 1 && lastCol > 0) {
+    sheet.getRange(2, 1, lastRow - 1, lastCol).clearContent();
+  }
+  if (rows && rows.length > 0) {
+    var numCols = rows[0].length;
+    if (lastCol >= numCols) {
+      var headers = sheet.getRange(1, 1, 1, numCols).getValues()[0];
+      for (var c = 0; c < headers.length; c++) {
+        var h = String(headers[c] || '').trim();
+        if (
+          h === 'id' ||
+          /Id$/.test(h) ||
+          h === 'code' ||
+          h === 'username' ||
+          h === 'email' ||
+          h === 'phone' ||
+          h === 'passwordHash' ||
+          h === 'password' ||
+          h === 'tokenHash'
+        ) {
+          sheet.getRange(2, c + 1, rows.length, 1).setNumberFormat('@');
+        }
+      }
+    }
+    var batchSize = 500;
+    for (var offset = 0; offset < rows.length; offset += batchSize) {
+      var chunk = rows.slice(offset, offset + batchSize);
+      sheet.getRange(2 + offset, 1, chunk.length, numCols).setValues(chunk);
+    }
   }
 }
 
-function computeLiveSystemFingerprint_(sysDb) {
-  const sheetNames = [
-    'Users', 'UserProfiles', 'Departments', 'Categories',
-    'Complaints', 'ComplaintHistories', 'Notifications',
-    'News', 'Faqs', 'SatisfactionRatings', 'Settings',
-    'FileMetadata', 'EntityAttachments', 'Sessions'
-  ];
-  const parts = [];
-  sheetNames.forEach(function (name) {
-    const sh = sysDb.getSheetByName(name);
-    if (!sh || sh.getLastRow() === 0) {
-      parts.push(name + ':empty');
-      return;
-    }
-    const vals = sh.getDataRange().getValues();
-    parts.push(name + ':' + JSON.stringify(vals));
+function readUserHeadersMap_(ss) {
+  var sheet = ss.getSheetByName('Users');
+  if (!sheet || sheet.getLastColumn() === 0) {
+    return {
+      id: 0, username: 1, email: 2, phone: 3, passwordHash: 4,
+      fullName: 5, role: 6, status: 7, createdAt: 8, updatedAt: 9,
+    };
+  }
+  var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(function (h) {
+    return String(h || '').trim();
   });
-  const rev = PropertiesService.getScriptProperties().getProperty('DATA_REVISION') || '0';
-  parts.push('rev:' + rev);
-  const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, parts.join('|'));
-  return digest.map(function (b) {
-    const v = (b < 0 ? b + 256 : b).toString(16);
-    return v.length === 1 ? '0' + v : v;
-  }).join('');
+  var hashIdx = headers.indexOf('passwordHash');
+  if (hashIdx === -1) hashIdx = headers.indexOf('password');
+  return {
+    id: headers.indexOf('id'),
+    username: headers.indexOf('username'),
+    email: headers.indexOf('email'),
+    phone: headers.indexOf('phone'),
+    passwordHash: hashIdx,
+    fullName: headers.indexOf('fullName'),
+    role: headers.indexOf('role'),
+    status: headers.indexOf('status'),
+    createdAt: headers.indexOf('createdAt'),
+    updatedAt: headers.indexOf('updatedAt'),
+  };
 }
 
-function getSyncStatus(options) {
-  const sysDb = getSystemDatabase_();
-  const cache = CacheService.getScriptCache();
-  const nowMs = Date.now();
-  const lastDriveCheck = Number(cache.get('last_drive_sync_ms') || '0');
-  const shouldCheckDrive = Boolean(options && options.checkDrive) || (nowMs - lastDriveCheck >= 30000);
-  if (shouldCheckDrive) {
-    try {
-      const prevSync = syncDriveMetadata_(sysDb);
-      cache.put('last_drive_sync_ms', String(nowMs), 60);
-      if (prevSync && Array.isArray(prevSync.deletedFileIds) && prevSync.deletedFileIds.length > 0) {
-        bumpDataRevision_();
+function readUserPasswordHashesMap_(ss) {
+  var cols = readUserHeadersMap_(ss);
+  var map = {};
+  var rows = readSheetValues_(ss, 'Users');
+  for (var i = 0; i < rows.length; i++) {
+    var id = cols.id !== -1 ? serializeStr_(rows[i][cols.id]) : '';
+    var hash = cols.passwordHash !== -1 ? serializeStr_(rows[i][cols.passwordHash]) : '';
+    if (id) map[id] = hash;
+  }
+  return map;
+}
+
+function readUsersFromSheet_(ss) {
+  var cols = readUserHeadersMap_(ss);
+  var resetMap = getForcePasswordResetMap_();
+  var avatarMap = readUserAvatarMetadataMap_(ss);
+  var primaryAccountId = PropertiesService.getScriptProperties().getProperty('PRIMARY_ACCOUNT_ID') || '';
+
+  return readSheetValues_(ss, 'Users').map(function (r) {
+    var id = cols.id !== -1 ? serializeStr_(r[cols.id]) : '';
+    var avatarMeta = avatarMap[id] || { avatarId: '', avatarDataUrl: null };
+    return {
+      id: id,
+      username: cols.username !== -1 ? serializeStr_(r[cols.username]) : '',
+      email: cols.email !== -1 ? serializeStr_(r[cols.email]) : '',
+      phone: cols.phone !== -1 ? serializeStr_(r[cols.phone]) : '',
+      password: '', // Never expose passwordHash or credentials to client
+      fullName: cols.fullName !== -1 ? serializeStr_(r[cols.fullName]) : '',
+      role: (cols.role !== -1 ? serializeStr_(r[cols.role]) : '') || 'student',
+      status: (cols.status !== -1 ? serializeStr_(r[cols.status]) : '') || 'active',
+      avatarId: avatarMeta.avatarId || '',
+      avatarDataUrl: avatarMeta.avatarDataUrl || null,
+      mustChangePassword: Boolean(resetMap[id]),
+      isPrimaryAccount: Boolean(primaryAccountId && id === primaryAccountId),
+      createdAt: cols.createdAt !== -1 ? serializeStr_(r[cols.createdAt]) : '',
+      updatedAt: cols.updatedAt !== -1 ? serializeStr_(r[cols.updatedAt]) : '',
+    };
+  });
+}
+
+function getForcePasswordResetMap_() {
+  var props = PropertiesService.getScriptProperties();
+  var ids = [];
+  try {
+    var chunkCountStr = props.getProperty('FORCE_PASSWORD_RESET_IDS_CHUNKS');
+    if (chunkCountStr) {
+      var count = Number(chunkCountStr);
+      var raw = '';
+      for (var c = 0; c < count; c++) {
+        raw += props.getProperty('FORCE_PASSWORD_RESET_IDS_' + c) || '';
       }
+      ids = raw ? JSON.parse(raw) : [];
+    } else {
+      var single = props.getProperty('FORCE_PASSWORD_RESET_IDS');
+      ids = single ? JSON.parse(single) : [];
+    }
+  } catch (e) {
+    ids = [];
+  }
+  var map = {};
+  for (var i = 0; i < ids.length; i++) {
+    map[String(ids[i])] = true;
+  }
+  return map;
+}
+
+function saveForcePasswordResetMap_(map) {
+  var props = PropertiesService.getScriptProperties();
+  var ids = Object.keys(map).filter(function (k) { return Boolean(map[k]); });
+  var serialized = JSON.stringify(ids);
+
+  props.deleteProperty('FORCE_PASSWORD_RESET_IDS');
+  var oldChunks = Number(props.getProperty('FORCE_PASSWORD_RESET_IDS_CHUNKS') || 0);
+  for (var k = 0; k < oldChunks; k++) {
+    props.deleteProperty('FORCE_PASSWORD_RESET_IDS_' + k);
+  }
+  props.deleteProperty('FORCE_PASSWORD_RESET_IDS_CHUNKS');
+
+  if (serialized.length <= 8000) {
+    props.setProperty('FORCE_PASSWORD_RESET_IDS', serialized);
+  } else {
+    var chunkSize = 8000;
+    var chunks = Math.ceil(serialized.length / chunkSize);
+    props.setProperty('FORCE_PASSWORD_RESET_IDS_CHUNKS', String(chunks));
+    for (var ch = 0; ch < chunks; ch++) {
+      props.setProperty('FORCE_PASSWORD_RESET_IDS_' + ch, serialized.slice(ch * chunkSize, (ch + 1) * chunkSize));
+    }
+  }
+}
+
+function updateForcePasswordResetIdsFromUsers_(users, prevPwdById) {
+  var resetMap = getForcePasswordResetMap_();
+  for (var i = 0; i < users.length; i++) {
+    var u = users[i];
+    if (!u || !u.id) continue;
+    var passwordChanged = prevPwdById[u.id] !== undefined && prevPwdById[u.id] !== u.password;
+    if (passwordChanged || u.mustChangePassword === false) {
+      delete resetMap[u.id];
+    } else if (u.mustChangePassword === true) {
+      resetMap[u.id] = true;
+    }
+  }
+  saveForcePasswordResetMap_(resetMap);
+}
+
+function readUserAvatarMetadataMap_(ss) {
+  var rows = readSheetValues_(ss, 'FileMetadata');
+  var map = {};
+  for (var i = 0; i < rows.length; i++) {
+    var fileId = serializeStr_(rows[i][0]);
+    var userId = serializeStr_(rows[i][1]);
+    var imageId = serializeStr_(rows[i][2]);
+    var driveFileId = serializeStr_(rows[i][10]);
+    var legacyUrl = serializeStr_(rows[i][12]);
+    var deletedAt = serializeStr_(rows[i][16]);
+    if (userId && !deletedAt) {
+      map[userId] = {
+        avatarId: driveFileId ? fileId : imageId,
+        avatarDataUrl: legacyUrl && legacyUrl.indexOf('data:') === 0 ? legacyUrl : null,
+      };
+    }
+  }
+  return map;
+}
+
+function syncUserFileMetadata_(ss, users, nowIso) {
+  var existingRows = readSheetValues_(ss, 'FileMetadata');
+  var preservedRows = [];
+  var activeByUser = {};
+  for (var i = 0; i < existingRows.length; i++) {
+    var userId = serializeStr_(existingRows[i][1]);
+    var deletedAt = serializeStr_(existingRows[i][16]);
+    if (!userId) {
+      preservedRows.push(existingRows[i]);
+    } else if (deletedAt) {
+      // Preserve existing tombstones intact
+      preservedRows.push(existingRows[i]);
+    } else {
+      activeByUser[userId] = existingRows[i];
+    }
+  }
+
+  var userRows = [];
+  for (var u = 0; u < users.length; u++) {
+    var usr = users[u];
+    if (!usr || !usr.id) continue;
+    var prev = activeByUser[usr.id];
+    var prevHasDriveFile = Boolean(prev && serializeStr_(prev[10]));
+    var matchesActiveDriveAvatar = prevHasDriveFile && serializeStr_(prev[0]) === usr.avatarId;
+
+    if (matchesActiveDriveAvatar) {
+      prev[15] = nowIso;
+      userRows.push(prev);
+      continue;
+    }
+
+    // Soft-delete previous Drive-backed avatar row if user switched away or removed it
+    if (prevHasDriveFile && prev) {
+      prev[15] = nowIso;
+      prev[16] = nowIso;
+      userRows.push(prev);
+    }
+
+    if (usr.avatarId || usr.avatarDataUrl) {
+      var ts = usr.updatedAt || usr.createdAt || nowIso;
+      userRows.push([
+        'user-avatar-' + usr.id,
+        usr.id,
+        usr.avatarId || '',
+        'avatar',
+        usr.id + '-avatar.jpg',
+        '',
+        'image/jpeg',
+        0,
+        '',
+        'Storage/identity/users/avatars',
+        '',
+        '',
+        usr.avatarDataUrl || '',
+        'uploaded',
+        ts,
+        ts,
+        '',
+      ]);
+    }
+  }
+
+  replaceSheetData_(ss, 'FileMetadata', preservedRows.concat(userRows));
+}
+
+function readCategoriesFromSheet_(ss) {
+  return readSheetValues_(ss, 'Categories').map(function (r) {
+    return {
+      id: serializeStr_(r[0]),
+      name: serializeStr_(r[1]),
+      description: serializeStr_(r[2]),
+      createdAt: serializeStr_(r[3]),
+    };
+  });
+}
+
+function readCoursesFromSheet_(ss) {
+  return readSheetValues_(ss, 'Courses').map(function (r) {
+    return {
+      id: serializeStr_(r[0]),
+      code: serializeStr_(r[1]),
+      name: serializeStr_(r[2]),
+      description: serializeStr_(r[3]),
+      categoryId: serializeStr_(r[4]),
+      teacherId: serializeStr_(r[5]),
+      createdAt: serializeStr_(r[6]),
+      updatedAt: serializeStr_(r[7]),
+    };
+  });
+}
+
+function readQuestionsFromSheet_(ss, courseCategoryMap) {
+  var catMap = courseCategoryMap || {};
+  return readSheetValues_(ss, 'Questions').map(function (r) {
+    var courseId = serializeStr_(r[1]);
+    return {
+      id: serializeStr_(r[0]),
+      courseId: courseId,
+      categoryId: catMap[courseId] || '',
+      teacherId: serializeStr_(r[2]),
+      type: serializeStr_(r[3]) || 'multiple_choice',
+      difficulty: serializeStr_(r[4]) || 'medium',
+      prompt: serializeStr_(r[5]),
+      options: parseJsonSafe_(r[6], []),
+      correctAnswers: parseJsonSafe_(r[7], []),
+      explanation: serializeStr_(r[8]),
+      points: Number(r[9] || 0),
+      imageId: serializeStr_(r[10]) || null,
+      createdAt: serializeStr_(r[11]),
+      updatedAt: serializeStr_(r[12]),
+    };
+  });
+}
+
+function invalidateReferenceCache_(key) {
+  try {
+    CacheService.getScriptCache().remove(key);
+  } catch (e) {}
+}
+
+function readCategoriesFromSheetCached_(ss) {
+  try {
+    var cached = CacheService.getScriptCache().get('ref_categories');
+    if (cached) return JSON.parse(cached);
+  } catch (e) {}
+  var data = readCategoriesFromSheet_(ss);
+  try {
+    var json = JSON.stringify(data);
+    if (json.length <= 90000) CacheService.getScriptCache().put('ref_categories', json, 300);
+  } catch (e) {}
+  return data;
+}
+
+function readCoursesFromSheetCached_(ss) {
+  try {
+    var cached = CacheService.getScriptCache().get('ref_courses');
+    if (cached) return JSON.parse(cached);
+  } catch (e) {}
+  var data = readCoursesFromSheet_(ss);
+  try {
+    var json = JSON.stringify(data);
+    if (json.length <= 90000) CacheService.getScriptCache().put('ref_courses', json, 300);
+  } catch (e) {}
+  return data;
+}
+
+function readSettingsFromSheetCached_(ss) {
+  try {
+    var cached = CacheService.getScriptCache().get('ref_settings');
+    if (cached) return JSON.parse(cached);
+  } catch (e) {}
+  var data = readSettingsFromSheet_(ss);
+  if (data) {
+    try {
+      var json = JSON.stringify(data);
+      if (json.length <= 90000) CacheService.getScriptCache().put('ref_settings', json, 300);
     } catch (e) {}
   }
-
-  const rev = Number(PropertiesService.getScriptProperties().getProperty('DATA_REVISION') || '0');
-  const usersSheet = sysDb.getSheetByName('Users');
-  const setupCompleted = Boolean(usersSheet && usersSheet.getLastRow() >= 2);
-  const fingerprint = computeLiveSystemFingerprint_(sysDb);
-
-  return {
-    ok: true,
-    revision: rev,
-    fingerprint: fingerprint,
-    setupCompleted: setupCompleted
-  };
+  return data;
 }
 
-function getPublicBootstrapData() {
-  const sysDb = getSystemDatabase_();
-  const settingsRows = sheetToSerializedObjects_(sysDb.getSheetByName('Settings'));
-  let settings = null;
-  if (settingsRows.length > 0) {
-    settings = {};
-    settingsRows.forEach(function (row) {
-      let val = row.value;
-      const vt = row.valueType || '';
-      if (vt === 'boolean' || val === 'true' || val === 'false') {
-        val = val === true || val === 'true';
-      } else if (vt === 'json' || (typeof val === 'string' && (val.startsWith('[') || val.startsWith('{')))) {
-        val = parseJsonSafe_(val, val);
-      } else if (vt === 'number' || row.key === 'slaDefaultDays' || row.key === 'maxAttachments' || row.key === 'maxFileSizeMb') {
-        val = Number(val);
-      }
-      settings[row.key] = val;
-    });
-  }
-  const usersSheet = sysDb.getSheetByName('Users');
-  return {
-    ok: true,
-    settings: settings,
-    setupCompleted: Boolean(usersSheet && usersSheet.getLastRow() >= 2)
-  };
-}
-
-function getInitialData(sessionId) {
-  const sysDb = getSystemDatabase_();
-  const sessCheck = validateSession(sessionId);
-  if (!sessCheck || !sessCheck.ok) {
-    const boot = getPublicBootstrapData();
-    const rev = Number(PropertiesService.getScriptProperties().getProperty('DATA_REVISION') || '0');
+function readExamsFromSheet_(ss) {
+  return readSheetValues_(ss, 'Exams').map(function (r) {
     return {
-      ok: false,
-      unauthenticated: true,
-      revision: rev,
-      fingerprint: computeLiveSystemFingerprint_(sysDb),
-      settings: boot.settings
+      id: serializeStr_(r[0]),
+      title: serializeStr_(r[1]),
+      description: serializeStr_(r[2]),
+      instructions: serializeStr_(r[3]),
+      courseId: serializeStr_(r[4]),
+      teacherId: serializeStr_(r[5]),
+      status: serializeStr_(r[6]) || 'draft',
+      durationMinutes: Number(r[7] || 0),
+      totalPoints: Number(r[8] || 0),
+      passingPercentage: Number(r[9] || 0),
+      maxAttempts: Number(r[10] || 1),
+      startAt: serializeStr_(r[11]),
+      endAt: serializeStr_(r[12]),
+      showAnswerKey: serializeBool_(r[13]),
+      shuffleQuestions: serializeBool_(r[14]),
+      questionIds: parseJsonSafe_(r[15], []),
+      assignedStudentIds: parseJsonSafe_(r[16], []),
+      createdAt: serializeStr_(r[17]),
+      updatedAt: serializeStr_(r[18]),
     };
-  }
-
-  const profilesByUserId = {};
-  sheetToSerializedObjects_(sysDb.getSheetByName('UserProfiles')).forEach(function (p) {
-    if (p.userId) {
-      profilesByUserId[p.userId] = p;
-    }
   });
+}
 
-  const usersById = {};
-  const users = sheetToSerializedObjects_(sysDb.getSheetByName('Users')).map(function (u) {
-    const uid = String(u.id ?? '');
-    const profile = profilesByUserId[uid] || {};
-    const hydrated = {
-      id: uid,
-      username: String(u.username ?? ''),
-      email: String(u.email ?? ''),
-      password: '',
-      mustChangePassword: Boolean(u.mustSetPassword === true || u.mustSetPassword === 'true' || u.mustChangePassword === true || u.mustChangePassword === 'true'),
-      isPrimaryAccount: Boolean(u.isPrimaryAccount === true || u.isPrimaryAccount === 'true'),
-      fullName: String(u.fullName ?? ''),
-      phone: String(profile.phone ?? ''),
-      role: String(u.roleKey || u.roleId || u.role || ''),
-      departmentId: profile.departmentId ? String(profile.departmentId) : null,
-      position: String(profile.position ?? ''),
-      status: String(u.status ?? 'active'),
-      avatarId: String(profile.avatarId ?? ''),
-      createdAt: String(u.createdAt ?? ''),
-      updatedAt: String(u.updatedAt ?? ''),
-      lastLoginAt: u.lastLoginAt ? String(u.lastLoginAt) : null
+function readSubmissionsFromSheet_(ss) {
+  return readSheetValues_(ss, 'Submissions').map(function (r) {
+    return {
+      id: serializeStr_(r[0]),
+      examId: serializeStr_(r[1]),
+      studentId: serializeStr_(r[2]),
+      attemptNumber: Number(r[3] || 1),
+      status: serializeStr_(r[4]) || 'in_progress',
+      answers: parseJsonSafe_(r[5], []),
+      totalScore: r[6] === '' || r[6] === null || r[6] === undefined ? null : Number(r[6]),
+      maxScore: Number(r[7] || 0),
+      percentage: r[8] === '' || r[8] === null || r[8] === undefined ? null : Number(r[8]),
+      passed: r[9] === '' || r[9] === null || r[9] === undefined ? null : serializeBool_(r[9]),
+      startedAt: serializeStr_(r[10]),
+      submittedAt: serializeStr_(r[11]) || null,
+      gradedAt: serializeStr_(r[12]) || null,
+      gradedBy: serializeStr_(r[13]) || null,
+      durationSeconds: Number(r[14] || 0),
+      tabSwitchCount: Number(r[15] || 0),
+      resultPublished: serializeBool_(r[16]),
     };
-    usersById[uid] = hydrated;
-    return hydrated;
   });
-
-  const departments = sheetToSerializedObjects_(sysDb.getSheetByName('Departments')).map(function (d) {
-    return Object.assign({}, d, {
-      isActive: Boolean(d.isActive === true || d.isActive === 'true')
-    });
-  });
-
-  const categories = sheetToSerializedObjects_(sysDb.getSheetByName('Categories')).map(function (c) {
-    return Object.assign({}, c, {
-      typeName: c.typeName || (c.typeCode === 'CMP' ? 'ร้องเรียน' : c.typeCode === 'SUG' ? 'ข้อเสนอแนะ' : 'แจ้งเบาะแส'),
-      slaDays: Number(c.slaDays || 15),
-      isActive: Boolean(c.isActive === true || c.isActive === 'true')
-    });
-  });
-
-  const fileMetaById = {};
-  sheetToSerializedObjects_(sysDb.getSheetByName('FileMetadata')).forEach(function (fm) {
-    if (fm.id && fm.status !== 'deleted') {
-      fileMetaById[fm.id] = fm;
-    }
-  });
-
-  const attachmentsByEntity = {};
-  sheetToSerializedObjects_(sysDb.getSheetByName('EntityAttachments')).forEach(function (ea) {
-    const key = ea.entityType + ':' + ea.entityId;
-    if (!attachmentsByEntity[key]) attachmentsByEntity[key] = [];
-    const fm = fileMetaById[ea.fileId];
-    if (fm) {
-      attachmentsByEntity[key].push({
-        id: fm.id,
-        name: fm.fileName,
-        sizeBytes: Number(fm.sizeBytes || 0),
-        mimeType: fm.mimeType,
-        url: 'gas-file://' + fm.id,
-        uploadedAt: ea.createdAt || fm.createdAt
-      });
-    }
-  });
-
-  const trackingByComplaintId = {};
-  const complaints = sheetToSerializedObjects_(sysDb.getSheetByName('Complaints')).map(function (c) {
-    const cid = String(c.id ?? '');
-    const tnum = String(c.trackingNumber ?? '');
-    trackingByComplaintId[cid] = tnum;
-    const junctionAtts = attachmentsByEntity['complaint:' + cid];
-    const fallbackAtts = c.attachmentsJson ? parseJsonSafe_(c.attachmentsJson, []) : [];
-    return Object.assign({}, c, {
-      id: cid,
-      trackingNumber: tnum,
-      typeCode: String(c.typeCode ?? ''),
-      categoryId: String(c.categoryId ?? ''),
-      reporterPhone: String(c.reporterPhone ?? ''),
-      reporterEmail: String(c.reporterEmail ?? ''),
-      isAnonymous: Boolean(c.isAnonymous === true || c.isAnonymous === 'true'),
-      isPublicResolution: Boolean(c.isPublicResolution === true || c.isPublicResolution === 'true'),
-      departmentId: c.departmentId ? String(c.departmentId) : null,
-      assignedOfficerId: c.assignedOfficerId ? String(c.assignedOfficerId) : null,
-      intakeOfficerId: c.intakeOfficerId ? String(c.intakeOfficerId) : null,
-      dueDate: c.dueDate ? String(c.dueDate) : null,
-      completedAt: c.completedAt ? String(c.completedAt) : null,
-      attachments: (junctionAtts && junctionAtts.length > 0) ? junctionAtts : fallbackAtts
-    });
-  });
-
-  const histories = sheetToSerializedObjects_(sysDb.getSheetByName('ComplaintHistories')).map(function (h) {
-    const junctionAtts = attachmentsByEntity['complaint_history:' + h.id];
-    const fallbackAtts = h.attachmentsJson ? parseJsonSafe_(h.attachmentsJson, []) : [];
-    const actor = h.actorId ? usersById[h.actorId] : null;
-    return Object.assign({}, h, {
-      fromStatus: h.fromStatus || null,
-      toStatus: h.toStatus || null,
-      actorId: h.actorId || null,
-      actorName: h.actorName || (actor ? actor.fullName : 'ระบบ'),
-      departmentId: h.departmentId || null,
-      assignedToId: h.assignedToId || null,
-      nextScheduleDate: h.nextScheduleDate || null,
-      isVisibleToCitizen: Boolean(h.isVisibleToCitizen === true || h.isVisibleToCitizen === 'true'),
-      attachments: (junctionAtts && junctionAtts.length > 0) ? junctionAtts : fallbackAtts
-    });
-  });
-
-  const auditLogs = sheetToSerializedObjects_(sysDb.getSheetByName('AuditLogs')).map(function (a) {
-    const actor = a.actorId ? usersById[a.actorId] : null;
-    return Object.assign({}, a, {
-      actorName: a.actorName || (actor ? actor.fullName : a.actorId)
-    });
-  });
-
-  const notifications = sheetToSerializedObjects_(sysDb.getSheetByName('Notifications')).map(function (n) {
-    return Object.assign({}, n, {
-      trackingNumber: n.trackingNumber || trackingByComplaintId[n.complaintId] || '',
-      recipientUserId: n.recipientUserId || null,
-      isRead: Boolean(n.isRead === true || n.isRead === 'true')
-    });
-  });
-
-  const news = sheetToSerializedObjects_(sysDb.getSheetByName('News')).map(function (n) {
-    return Object.assign({}, n, {
-      isPublished: Boolean(n.isPublished === true || n.isPublished === 'true')
-    });
-  });
-
-  const faqs = sheetToSerializedObjects_(sysDb.getSheetByName('Faqs')).map(function (f) {
-    return Object.assign({}, f, {
-      order: Number(f.order || 1),
-      isPublished: Boolean(f.isPublished === true || f.isPublished === 'true')
-    });
-  });
-
-  const ratings = sheetToSerializedObjects_(sysDb.getSheetByName('SatisfactionRatings')).map(function (r) {
-    return Object.assign({}, r, {
-      trackingNumber: r.trackingNumber || trackingByComplaintId[r.complaintId] || '',
-      serviceScore: Number(r.serviceScore || 0),
-      speedScore: Number(r.speedScore || 0),
-      communicationScore: Number(r.communicationScore || 0),
-      resolutionScore: Number(r.resolutionScore || 0)
-    });
-  });
-
-  const settingsRows = sheetToSerializedObjects_(sysDb.getSheetByName('Settings'));
-  let settings = null;
-  if (settingsRows.length > 0) {
-    settings = {};
-    settingsRows.forEach(function (row) {
-      let val = row.value;
-      const vt = row.valueType || '';
-      if (vt === 'boolean' || val === 'true' || val === 'false') {
-        val = val === true || val === 'true';
-      } else if (vt === 'json' || (typeof val === 'string' && (val.startsWith('[') || val.startsWith('{')))) {
-        val = parseJsonSafe_(val, val);
-      } else if (vt === 'number' || row.key === 'slaDefaultDays' || row.key === 'maxAttachments' || row.key === 'maxFileSizeMb') {
-        val = Number(val);
-      }
-      settings[row.key] = val;
-    });
-  }
-
-  let storageSync = { activeFileMap: {}, deletedFileIds: [] };
-  try {
-    storageSync = syncDriveMetadata_(sysDb);
-  } catch (e) {
-    // Non-fatal: never block users/activeSessionIds hydration
-  }
-  const nowIso = new Date().toISOString();
-  const activeSessionIds = sheetToSerializedObjects_(sysDb.getSheetByName('Sessions'))
-    .filter(function (s) {
-      return String(s.status || '') === 'active' && (!s.expiresAt || String(s.expiresAt) >= nowIso);
-    })
-    .map(function (s) { return String(s.sessionId || ''); })
-    .filter(Boolean);
-
-  const rev = Number(PropertiesService.getScriptProperties().getProperty('DATA_REVISION') || '0');
-  const fingerprint = computeLiveSystemFingerprint_(sysDb);
-
-  return {
-    revision: rev,
-    fingerprint: fingerprint,
-    users: users,
-    activeSessionIds: activeSessionIds,
-    departments: departments,
-    categories: categories,
-    complaints: complaints,
-    histories: histories,
-    auditLogs: auditLogs,
-    notifications: notifications,
-    news: news,
-    faqs: faqs,
-    ratings: ratings,
-    settings: settings,
-    storageSync: storageSync
-  };
 }
 
-function getReportingData() {
-  const repDb = getReportingDatabase_();
-  return {
-    summaryStats: sheetToSerializedObjects_(repDb.getSheetByName('SummaryStats')),
-    departmentMetrics: sheetToSerializedObjects_(repDb.getSheetByName('DepartmentMetrics')),
-    categoryMetrics: sheetToSerializedObjects_(repDb.getSheetByName('CategoryMetrics')),
-    monthlyTrends: sheetToSerializedObjects_(repDb.getSheetByName('MonthlyTrends')),
-    slaCompliance: sheetToSerializedObjects_(repDb.getSheetByName('SlaCompliance')),
-    satisfactionSummary: sheetToSerializedObjects_(repDb.getSheetByName('SatisfactionSummary')),
-    syncHistory: sheetToSerializedObjects_(repDb.getSheetByName('SyncHistory'))
-  };
-}
-
-function checkRateLimit_(bucket, key, maxAttempts, windowSeconds) {
-  const cache = CacheService.getScriptCache();
-  const safeKey = 'rl_' + String(bucket) + '_' + Utilities.base64EncodeWebSafe(String(key || 'anon')).slice(0, 48);
-  const raw = cache.get(safeKey);
-  const count = raw ? Number(raw) : 0;
-  if (count >= maxAttempts) {
-    return { allowed: false, count: count, cacheKey: safeKey };
-  }
-  return { allowed: true, count: count, cacheKey: safeKey };
-}
-
-function incrementRateLimit_(cacheKey, currentCount, windowSeconds) {
-  try {
-    CacheService.getScriptCache().put(cacheKey, String(Number(currentCount || 0) + 1), windowSeconds);
-  } catch (e) {}
-}
-
-function clearRateLimit_(bucket, key) {
-  try {
-    const safeKey = 'rl_' + String(bucket) + '_' + Utilities.base64EncodeWebSafe(String(key || 'anon')).slice(0, 48);
-    CacheService.getScriptCache().remove(safeKey);
-  } catch (e) {}
-}
-
-function logSecurityAudit_(sysDb, actorId, actorRole, action, entityType, entityId, detail) {
-  try {
-    const auditSheet = sysDb.getSheetByName('AuditLogs');
-    if (!auditSheet) return;
-    const headers = auditSheet.getRange(1, 1, 1, auditSheet.getLastColumn()).getValues()[0].map(String);
-    const row = new Array(headers.length).fill('');
-    const setCol = function (name, val) {
-      const idx = headers.indexOf(name);
-      if (idx !== -1) row[idx] = val;
+function readNotificationsFromSheet_(ss) {
+  return readSheetValues_(ss, 'Notifications').map(function (r) {
+    return {
+      id: serializeStr_(r[0]),
+      userId: serializeStr_(r[1]),
+      type: serializeStr_(r[2]) || 'info',
+      title: serializeStr_(r[3]),
+      message: serializeStr_(r[4]),
+      relatedExamId: serializeStr_(r[5]) || null,
+      relatedSubmissionId: serializeStr_(r[6]) || null,
+      isRead: serializeBool_(r[7]),
+      createdAt: serializeStr_(r[8]),
     };
-    setCol('id', 'aud-' + Date.now() + '-' + Math.floor(Math.random() * 1000));
-    setCol('actorId', String(actorId || 'system'));
-    setCol('actorRole', String(actorRole || 'system'));
-    setCol('action', String(action || ''));
-    setCol('entityType', String(entityType || 'auth'));
-    setCol('entityId', String(entityId || ''));
-    setCol('detail', String(detail || ''));
-    setCol('createdAt', new Date().toISOString());
-    auditSheet.getRange(Math.max(auditSheet.getLastRow() + 1, 2), 1, 1, headers.length).setValues([row]);
-  } catch (e) {}
-}
-
-function loginUserSession(identifier, password) {
-  const sysDb = getSystemDatabase_();
-  const normalized = String(identifier || '').trim().toLowerCase();
-  const rl = checkRateLimit_('login', normalized || 'empty', 5, 900);
-  if (!rl.allowed) {
-    logSecurityAudit_(sysDb, 'anonymous', 'anonymous', 'LOGIN_RATE_LIMITED', 'auth', normalized, 'Exceeded 5 failed login attempts in 15 minutes');
-    return { ok: false, reason: 'rate_limited' };
-  }
-
-  const users = sheetToSerializedObjects_(sysDb.getSheetByName('Users'));
-  const rawPassword = String(password || '');
-
-  const matched = users.find(function (u) {
-    const uname = String(u.username || '').trim().toLowerCase();
-    const uemail = String(u.email || '').trim().toLowerCase();
-    return uname === normalized || uemail === normalized;
   });
+}
 
-  if (!matched) {
-    incrementRateLimit_(rl.cacheKey, rl.count, 900);
-    return { ok: false, reason: 'invalid_credentials' };
-  }
-
-  const storedHash = String(matched.passwordHash || matched.password || '').trim();
-  const mustReset = Boolean(matched.mustSetPassword === true || matched.mustSetPassword === 'true');
-  if (mustReset || !storedHash) {
-    incrementRateLimit_(rl.cacheKey, rl.count, 900);
-    return { ok: false, reason: 'invalid_credentials' };
-  }
-  const isPasswordValid = verifyPbkdf2Password_(rawPassword, storedHash);
-  if (!isPasswordValid) {
-    incrementRateLimit_(rl.cacheKey, rl.count, 900);
-    return { ok: false, reason: 'invalid_credentials' };
-  }
-  if (String(matched.status || '') !== 'active') {
-    return { ok: false, reason: 'inactive_account' };
-  }
-  clearRateLimit_('login', normalized || 'empty');
-
-  const now = new Date();
-  const expires = new Date(now.getTime() + 24 * 60 * 60 * 1000);
-  const sessionId = 'sess-' + Utilities.getUuid();
-
-  const sessionsSheet = sysDb.getSheetByName('Sessions');
-  const sHeaders = sessionsSheet.getRange(1, 1, 1, sessionsSheet.getLastColumn()).getValues()[0].map(String);
-  const newRow = new Array(sHeaders.length).fill('');
-  const setCol = function (name, val) {
-    const idx = sHeaders.indexOf(name);
-    if (idx !== -1) newRow[idx] = val;
-  };
-  setCol('sessionId', sessionId);
-  setCol('userId', String(matched.id || ''));
-  setCol('roleKey', String(matched.roleKey || matched.roleId || matched.role || ''));
-  setCol('createdAt', now.toISOString());
-  setCol('expiresAt', expires.toISOString());
-  setCol('lastActiveAt', now.toISOString());
-  setCol('status', 'active');
-  const targetRow = Math.max(sessionsSheet.getLastRow() + 1, 2);
-  sessionsSheet.getRange(targetRow, 1, 1, sHeaders.length).setValues([newRow]);
-
-  const profilesByUserId = {};
-  sheetToSerializedObjects_(sysDb.getSheetByName('UserProfiles')).forEach(function (p) {
-    if (p.userId) profilesByUserId[String(p.userId)] = p;
+function readActivityLogsFromSheet_(ss) {
+  return readSheetValues_(ss, 'ActivityLogs').map(function (r) {
+    return {
+      id: serializeStr_(r[0]),
+      userId: serializeStr_(r[1]),
+      action: serializeStr_(r[2]),
+      targetType: serializeStr_(r[3]) || 'settings',
+      targetId: serializeStr_(r[4]),
+      details: serializeStr_(r[5]),
+      createdAt: serializeStr_(r[6]),
+    };
   });
-  const profile = profilesByUserId[String(matched.id || '')] || {};
-
-  return {
-    ok: true,
-    sessionId: sessionId,
-    user: {
-      id: String(matched.id || ''),
-      username: String(matched.username || ''),
-      email: String(matched.email || ''),
-      password: '',
-      mustChangePassword: Boolean(matched.mustSetPassword === true || matched.mustSetPassword === 'true'),
-      isPrimaryAccount: Boolean(matched.isPrimaryAccount === true || matched.isPrimaryAccount === 'true'),
-      fullName: String(matched.fullName || ''),
-      phone: String(profile.phone || ''),
-      role: String(matched.roleKey || matched.roleId || matched.role || ''),
-      departmentId: profile.departmentId ? String(profile.departmentId) : null,
-      position: String(profile.position || ''),
-      status: String(matched.status || 'active'),
-      avatarId: String(profile.avatarId || ''),
-      createdAt: String(matched.createdAt || ''),
-      updatedAt: String(matched.updatedAt || ''),
-      lastLoginAt: now.toISOString()
-    }
-  };
 }
 
-function validateSession(sessionId) {
-  if (!sessionId) return { ok: false };
-  const sysDb = getSystemDatabase_();
-  const sessionsSheet = sysDb.getSheetByName('Sessions');
-  const sessions = sheetToSerializedObjects_(sessionsSheet);
-  const sHeaders = sessionsSheet.getRange(1, 1, 1, sessionsSheet.getLastColumn()).getValues()[0].map(String);
-  const statusCol = sHeaders.indexOf('status') + 1;
-  const lastActiveCol = sHeaders.indexOf('lastActiveAt') + 1;
-  const nowIso = new Date().toISOString();
-
-  for (let i = 0; i < sessions.length; i++) {
-    const s = sessions[i];
-    if (s.sessionId === sessionId && s.status === 'active') {
-      if (s.expiresAt && s.expiresAt < nowIso) {
-        if (statusCol > 0) sessionsSheet.getRange(i + 2, statusCol).setValue('expired');
-        return { ok: false, reason: 'expired' };
-      }
-      if (lastActiveCol > 0) sessionsSheet.getRange(i + 2, lastActiveCol).setValue(nowIso);
-      return { ok: true, session: s };
+function readSettingsFromSheet_(ss) {
+  var rows = readSheetValues_(ss, 'Settings');
+  if (!rows.length) return null;
+  var settings = {};
+  for (var i = 0; i < rows.length; i++) {
+    var k = serializeStr_(rows[i][0]);
+    if (k) {
+      settings[k] = parseJsonSafe_(rows[i][2], serializeStr_(rows[i][2]));
     }
   }
-  return { ok: false, reason: 'not_found' };
+  return settings;
 }
 
-function logoutUserSession(sessionId) {
-  if (!sessionId) return { ok: true };
-  const sysDb = getSystemDatabase_();
-  const sessionsSheet = sysDb.getSheetByName('Sessions');
-  const values = sessionsSheet.getDataRange().getValues();
-  const sHeaders = values[0].map(String);
-  const sidIdx = sHeaders.indexOf('sessionId');
-  const statusCol = sHeaders.indexOf('status') + 1;
-  for (let i = 1; i < values.length; i++) {
-    if (sidIdx >= 0 && String(values[i][sidIdx]) === String(sessionId)) {
-      if (statusCol > 0) sessionsSheet.getRange(i + 1, statusCol).setValue('revoked');
-      break;
+function readRawSheetObjects_(ss, sheetName) {
+  var sheet = ss.getSheetByName(sheetName);
+  if (!sheet || sheet.getLastRow() <= 1) return [];
+  var lastRow = sheet.getLastRow();
+  var lastCol = sheet.getLastColumn();
+  var headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+  var rows = sheet.getRange(2, 1, lastRow - 1, lastCol).getValues();
+
+  return rows.map(function (r) {
+    var obj = {};
+    for (var c = 0; c < headers.length; c++) {
+      obj[String(headers[c])] = serializeCell_(r[c]);
     }
+    return obj;
+  });
+}
+
+
+/* ============================================================================
+ * Object Storage (Google Drive + FileMetadata), Tombstone Sync,
+ * Automated Batch Seed/Legacy Migration & Multi-Tier Search Fallback
+ * ========================================================================== */
+
+function uploadMediaChunk(uploadId, chunkIndex, totalChunks, base64Chunk) {
+  if (!uploadId || base64Chunk === undefined || base64Chunk === null) {
+    return { ok: false, error: 'Invalid chunk payload' };
   }
-  return { ok: true };
+  var cache = CacheService.getScriptCache();
+  cache.put('chunk_' + uploadId + '_' + chunkIndex, String(base64Chunk), 600);
+  return { ok: true, chunkIndex: Number(chunkIndex), totalChunks: Number(totalChunks) };
 }
 
-function syncEntityState(payload) {
-  return saveAppData(payload);
-}
+function commitMediaUpload(payload) {
+  if (!payload || typeof payload !== 'object') {
+    return { ok: false, error: 'Invalid upload payload' };
+  }
 
-function saveAppData(payload) {
-  if (!payload || typeof payload !== 'object') return { ok: false };
-  const lock = LockService.getScriptLock();
-  if (!lock.tryLock(15000)) return { ok: false, reason: 'lock_busy' };
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(25000)) {
+    return { ok: false, error: 'Storage busy, please retry' };
+  }
+
+  var createdDriveFileId = null;
+  var createdThumbDriveId = null;
 
   try {
-    const sysDb = getSystemDatabase_();
-    const sessCheck = validateSession(payload.sessionId);
-    if (!sessCheck || !sessCheck.ok || !sessCheck.session) {
-      return { ok: false, error: 'Unauthorized' };
+    var ss = resolveSystemDatabase_();
+    if (!ss) {
+      return { ok: false, error: 'System database unavailable' };
     }
-    const actorRole = String(sessCheck.session.roleKey || sessCheck.session.role || '');
-    const rbac = getRolePermissionsCached_(sysDb);
-    const actorPerms = rbac[actorRole] || {};
-    const isAdminActor = actorRole === 'admin' || Boolean(actorPerms.manage_all || actorPerms.manage_system);
-    if (!isAdminActor && (Array.isArray(payload.users) || payload.settings)) {
-      const hasExistingUsers = sysDb.getSheetByName('Users') && sysDb.getSheetByName('Users').getLastRow() >= 2;
-      if (hasExistingUsers && Array.isArray(payload.users)) {
-        // Non-admin roles cannot overwrite Users or Settings
-        delete payload.users;
-        delete payload.settings;
-      }
-    }
-    const nowIso = new Date().toISOString();
 
-    if (payload.expectedUpdatedAtById && typeof payload.expectedUpdatedAtById === 'object') {
-      const checkMap = payload.expectedUpdatedAtById;
-      const checkSheetConflict = function (sheetName, items) {
-        if (!Array.isArray(items)) return false;
-        const rows = sheetToSerializedObjects_(sysDb.getSheetByName(sheetName));
-        const byId = {};
-        rows.forEach(function (r) { byId[String(r.id || '')] = String(r.updatedAt || ''); });
-        for (let i = 0; i < items.length; i++) {
-          const item = items[i];
-          if (item && item.id && Object.prototype.hasOwnProperty.call(checkMap, item.id)) {
-            const expected = String(checkMap[item.id] || '');
-            const actual = byId[String(item.id)] || '';
-            if (actual && expected && actual !== expected) {
-              return true;
-            }
-          }
+    var base64Data = payload.base64 || '';
+    if (!base64Data && payload.uploadId && payload.totalChunks) {
+      var cache = CacheService.getScriptCache();
+      var parts = [];
+      for (var c = 0; c < Number(payload.totalChunks); c++) {
+        var part = cache.get('chunk_' + payload.uploadId + '_' + c);
+        if (part === null) {
+          return { ok: false, error: 'Upload session expired, please retry' };
         }
-        return false;
-      };
-      if (
-        checkSheetConflict('Complaints', payload.complaints) ||
-        checkSheetConflict('Users', payload.users) ||
-        checkSheetConflict('Departments', payload.departments) ||
-        checkSheetConflict('Categories', payload.categories)
-      ) {
+        parts.push(part);
+      }
+      base64Data = parts.join('');
+    }
+
+    if (!base64Data) {
+      return { ok: false, error: 'Empty file payload' };
+    }
+
+    var mimeType = payload.mimeType || 'image/webp';
+    var ext = mimeType.indexOf('png') !== -1 ? 'png' : (mimeType.indexOf('jpeg') !== -1 || mimeType.indexOf('jpg') !== -1 ? 'jpg' : 'webp');
+    var bytes = Utilities.base64Decode(base64Data);
+    var checksum = computeSha256Hex_(bytes);
+    var nowIso = new Date().toISOString();
+    var category = payload.category === 'question' ? 'question' : 'avatar';
+    var folderPath = category === 'question'
+      ? 'Storage/assessment/questions/catalog'
+      : 'Storage/identity/users/avatars';
+
+    var existingRows = readSheetValues_(ss, 'FileMetadata');
+    var reusableDriveId = '';
+    var reusableThumbId = '';
+
+    for (var i = 0; i < existingRows.length; i++) {
+      if (serializeStr_(existingRows[i][8]) === checksum && !serializeStr_(existingRows[i][16]) && serializeStr_(existingRows[i][10])) {
+        reusableDriveId = serializeStr_(existingRows[i][10]);
+        reusableThumbId = serializeStr_(existingRows[i][11]);
+        break;
+      }
+    }
+
+    var fileUuid = Utilities.getUuid();
+    var physicalFileName = fileUuid + '.' + ext;
+
+    if (!reusableDriveId) {
+      var targetFolder = resolveStoragePartitionFolder_(folderPath);
+      var blob = Utilities.newBlob(bytes, mimeType, physicalFileName);
+      var createdFile = targetFolder.createFile(blob);
+      createdDriveFileId = createdFile.getId();
+      reusableDriveId = createdDriveFileId;
+
+      if (payload.thumbnailBase64) {
+        var thumbBytes = Utilities.base64Decode(payload.thumbnailBase64);
+        var thumbFolder = resolveStoragePartitionFolder_('Storage/media/thumbnails');
+        var thumbBlob = Utilities.newBlob(thumbBytes, mimeType, fileUuid + '_thumb.' + ext);
+        var createdThumb = thumbFolder.createFile(thumbBlob);
+        createdThumbDriveId = createdThumb.getId();
+        reusableThumbId = createdThumbDriveId;
+      }
+    }
+
+    // Soft-delete previous avatar row for the same userId if uploading a new user avatar
+    if (payload.userId && category === 'avatar') {
+      for (var r = 0; r < existingRows.length; r++) {
+        if (serializeStr_(existingRows[r][1]) === payload.userId && !serializeStr_(existingRows[r][16])) {
+          existingRows[r][15] = nowIso;
+          existingRows[r][16] = nowIso;
+        }
+      }
+    }
+
+    var newFileId = 'file-' + fileUuid;
+    existingRows.push([
+      newFileId,
+      payload.userId || '',
+      payload.imageId || newFileId,
+      category,
+      payload.originalFileName || physicalFileName,
+      physicalFileName,
+      mimeType,
+      bytes.length,
+      checksum,
+      folderPath,
+      reusableDriveId,
+      reusableThumbId,
+      '',
+      'uploaded',
+      nowIso,
+      nowIso,
+      '',
+    ]);
+
+    replaceSheetData_(ss, 'FileMetadata', existingRows);
+
+    // Cache small/medium media immediately
+    if (base64Data.length <= 85000) {
+      try {
+        CacheService.getScriptCache().put('media_' + newFileId, JSON.stringify({
+          mimeType: mimeType,
+          base64: base64Data,
+          updatedAt: nowIso,
+        }), 300);
+      } catch (e) {
+        // Non-fatal cache skip
+      }
+    }
+
+    return {
+      ok: true,
+      fileId: newFileId,
+      checksum: checksum,
+      updatedAt: nowIso,
+    };
+  } catch (err) {
+    // Transactional rollback on failure
+    if (createdDriveFileId) {
+      try { DriveApp.getFileById(createdDriveFileId).setTrashed(true); } catch (e) {}
+    }
+    if (createdThumbDriveId) {
+      try { DriveApp.getFileById(createdThumbDriveId).setTrashed(true); } catch (e) {}
+    }
+    Logger.log('[commitMediaUpload] Error: ' + (err && err.stack ? err.stack : err));
+    return { ok: false, error: 'ไม่สามารถบันทึกไฟล์ได้ กรุณาลองใหม่อีกครั้ง' };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function getMediaContent(fileIdOrImageId, activeSessionId) {
+  if (!fileIdOrImageId) {
+    return { ok: false, error: 'Missing file identifier' };
+  }
+
+  try {
+    var cache = CacheService.getScriptCache();
+    var cachedStr = cache.get('media_' + fileIdOrImageId);
+    if (cachedStr) {
+      var cachedObj = JSON.parse(cachedStr);
+      if (!cachedObj.isProtected) {
         return {
-          ok: false,
-          code: 'CONFLICT',
-          reason: 'CONFLICT',
-          latestData: getInitialData()
+          ok: true,
+          fileId: fileIdOrImageId,
+          mimeType: cachedObj.mimeType,
+          base64: cachedObj.base64,
+          updatedAt: cachedObj.updatedAt,
         };
       }
     }
 
-    if (Array.isArray(payload.users)) {
-      const existingUsers = sheetToSerializedObjects_(sysDb.getSheetByName('Users'));
-      const existingById = {};
-      existingUsers.forEach(function (eu) {
-        existingById[String(eu.id || '')] = eu;
-      });
+    var ss = resolveSystemDatabase_();
+    if (!ss) return { ok: false, error: 'System unavailable' };
 
-      const seenUsernames = {};
-      const seenEmails = {};
-      const revokedUserIds = {};
-
-      const userRows = payload.users.map(function (u) {
-        const uid = String(u.id || '');
-        const existing = existingById[uid];
-        const normUname = String(u.username || '').trim().toLowerCase();
-        const normEmail = String(u.email || '').trim().toLowerCase();
-        if (normUname && seenUsernames[normUname]) {
-          throw new Error('Duplicate username: ' + normUname);
-        }
-        if (normEmail && seenEmails[normEmail]) {
-          throw new Error('Duplicate email: ' + normEmail);
-        }
-        if (normUname) seenUsernames[normUname] = true;
-        if (normEmail) seenEmails[normEmail] = true;
-
-        const isPrimary = existing
-          ? Boolean(existing.isPrimaryAccount === true || existing.isPrimaryAccount === 'true')
-          : Boolean(u.isPrimaryAccount);
-
-        let finalHash = existing ? String(existing.passwordHash || existing.password || '') : '';
-        const incomingPwd = String(u.password || '');
-        if (incomingPwd && !isPrimary) {
-          if (!validatePasswordStrength_(incomingPwd)) {
-            throw new Error('Password does not meet security policy');
-          }
-          const saltHex = generateSecureRandomHex(16);
-          const derivedHex = computePbkdf2HmacSha256(incomingPwd, saltHex, 10000);
-          finalHash = saltHex + '$10000$' + derivedHex;
-          revokedUserIds[uid] = true;
-        }
-
-        const nextRole = isPrimary ? 'admin' : String(u.role || '');
-        const nextStatus = isPrimary ? 'active' : String(u.status || 'active');
-        if (existing) {
-          const prevRole = String(existing.roleKey || existing.roleId || existing.role || '');
-          const prevStatus = String(existing.status || 'active');
-          if (prevRole !== nextRole || (nextStatus !== 'active' && prevStatus !== nextStatus)) {
-            revokedUserIds[uid] = true;
-          }
-        }
-
-        return [
-          uid.trim(), normUname, normEmail, finalHash,
-          String(u.fullName || '').trim(), nextRole,
-          nextStatus, Boolean(u.mustChangePassword),
-          isPrimary,
-          u.createdAt || nowIso, u.updatedAt || nowIso, u.lastLoginAt || ''
-        ];
-      });
-      replaceSheetRows_(sysDb.getSheetByName('Users'), userRows);
-
-      if (Object.keys(revokedUserIds).length > 0) {
-        revokeSessionsForUsers_(sysDb, revokedUserIds, null);
-      }
-
-      const profileRows = payload.users.map(function (u) {
-        return [
-          'prof-' + String(u.id || '').trim(), String(u.id || '').trim(), String(u.departmentId || '').trim(),
-          String(u.position || '').trim(), String(u.phone || '').replace(/[\s-]/g, ''),
-          String(u.avatarId || '').trim(), u.createdAt || nowIso, u.updatedAt || nowIso
-        ];
-      });
-      replaceSheetRows_(sysDb.getSheetByName('UserProfiles'), profileRows);
-    }
-
-    if (Array.isArray(payload.departments)) {
-      const rows = payload.departments.map(function (d) {
-        return [
-          String(d.id || '').trim(), String(d.code || '').trim().toUpperCase(),
-          String(d.name || '').trim(), String(d.description || '').trim(),
-          String(d.phone || '').replace(/[\s-]/g, ''), String(d.email || '').trim().toLowerCase(),
-          String(d.headName || '').trim(), Boolean(d.isActive),
-          d.createdAt || nowIso, d.updatedAt || nowIso
-        ];
-      });
-      replaceSheetRows_(sysDb.getSheetByName('Departments'), rows);
-    }
-
-    if (Array.isArray(payload.categories)) {
-      const rows = payload.categories.map(function (c) {
-        return [
-          c.id, c.typeCode, c.name, c.description || '',
-          c.defaultDepartmentId || '', Number(c.slaDays || 15), c.iconKey || '',
-          Boolean(c.isActive), c.createdAt || nowIso, c.updatedAt || nowIso
-        ];
-      });
-      replaceSheetRows_(sysDb.getSheetByName('Categories'), rows);
-    }
-
-    const entityAttachmentRows = [];
-    if (Array.isArray(payload.complaints)) {
-      const rows = payload.complaints.map(function (c) {
-        (Array.isArray(c.attachments) ? c.attachments : []).forEach(function (att) {
-          if (att && att.id) {
-            entityAttachmentRows.push([
-              'eatt-' + c.id + '-' + att.id, 'complaint', c.id, att.id, att.uploadedAt || nowIso
-            ]);
-          }
-        });
-        return [
-          String(c.id || '').trim(), String(c.trackingNumber || '').trim().toUpperCase(),
-          String(c.title || '').trim(), String(c.description || '').trim(), c.typeCode, c.categoryId,
-          c.priority, c.status, Boolean(c.isAnonymous), String(c.reporterName || '').trim(),
-          String(c.reporterPhone || '').replace(/[\s-]/g, ''), String(c.reporterEmail || '').trim().toLowerCase(),
-          String(c.reporterAddress || '').trim(),
-          c.preferredContact || 'phone', c.incidentDate || '', String(c.incidentLocation || '').trim(),
-          c.province || '', c.district || '', c.subdistrict || '',
-          c.departmentId || '', c.assignedOfficerId || '', c.intakeOfficerId || '',
-          c.dueDate || '', c.internalNotes || '',
-          c.resolutionSummary || '', c.rejectionOrCloseReason || '',
-          Boolean(c.isPublicResolution), c.createdAt || nowIso, c.updatedAt || nowIso,
-          c.completedAt || ''
-        ];
-      });
-      replaceSheetRows_(sysDb.getSheetByName('Complaints'), rows);
-    }
-
-    if (Array.isArray(payload.histories)) {
-      const rows = payload.histories.map(function (h) {
-        (Array.isArray(h.attachments) ? h.attachments : []).forEach(function (att) {
-          if (att && att.id) {
-            entityAttachmentRows.push([
-              'eatt-' + h.id + '-' + att.id, 'complaint_history', h.id, att.id, att.uploadedAt || nowIso
-            ]);
-          }
-        });
-        return [
-          h.id, h.complaintId, h.actionType, h.fromStatus || '', h.toStatus || '',
-          h.actorId || '', h.departmentId || '', h.assignedToId || '',
-          h.detail || '', h.stepCompleted || '', h.inspectionResult || '',
-          h.obstacles || '', h.nextStep || '', h.nextScheduleDate || '',
-          Boolean(h.isVisibleToCitizen), h.createdAt || nowIso
-        ];
-      });
-      replaceSheetRows_(sysDb.getSheetByName('ComplaintHistories'), rows);
-    }
-
-    if (Array.isArray(payload.complaints) || Array.isArray(payload.histories)) {
-      replaceSheetRows_(sysDb.getSheetByName('EntityAttachments'), entityAttachmentRows);
-    }
-
-    if (Array.isArray(payload.notifications)) {
-      const existingNotifIds = {};
-      sheetToSerializedObjects_(sysDb.getSheetByName('Notifications')).forEach(function (n) {
-        if (n.id) existingNotifIds[String(n.id)] = true;
-      });
-      const newNotifications = payload.notifications.filter(function (n) {
-        return n && n.id && !existingNotifIds[String(n.id)];
-      });
-
-      const rows = payload.notifications.map(function (n) {
-        return [
-          n.id, n.recipientType, n.recipientUserId || '', n.complaintId || '',
-          n.channel || 'system', n.title, n.message,
-          Boolean(n.isRead), n.createdAt || nowIso
-        ];
-      });
-      replaceSheetRows_(sysDb.getSheetByName('Notifications'), rows);
-
-      if (newNotifications.length > 0) {
-        try {
-          const props = PropertiesService.getScriptProperties();
-          const rev = Number(props.getProperty('DATA_REVISION') || '0') + 1;
-          props.setProperty('DATA_REVISION', String(rev));
-        } catch (e) {}
-        dispatchNewComplaintNotifications_(sysDb, newNotifications, payload.complaints || []);
+    var rows = readSheetValues_(ss, 'FileMetadata');
+    var matchedRow = null;
+    for (var i = rows.length - 1; i >= 0; i--) {
+      var rowFileId = serializeStr_(rows[i][0]);
+      var rowImgId = serializeStr_(rows[i][2]);
+      if (rowFileId === fileIdOrImageId || rowImgId === fileIdOrImageId) {
+        matchedRow = rows[i];
+        break;
       }
     }
 
-    if (Array.isArray(payload.auditLogs)) {
-      const rows = payload.auditLogs.map(function (a) {
-        return [
-          a.id, a.actorId, a.actorRole, a.action,
-          a.targetType, a.targetId, a.summary || '', a.createdAt || nowIso
-        ];
-      });
-      replaceSheetRows_(sysDb.getSheetByName('AuditLogs'), rows);
+    if (!matchedRow) {
+      return { ok: false, deleted: true, error: 'File not found' };
     }
 
-    if (Array.isArray(payload.news)) {
-      const rows = payload.news.map(function (n) {
-        return [
-          n.id, n.title, n.summary || '', n.content || '', n.category || '',
-          n.imageId || '', n.publishedAt || nowIso, Boolean(n.isPublished)
-        ];
-      });
-      replaceSheetRows_(sysDb.getSheetByName('News'), rows);
+    // Verify active session for private/user-owned files
+    var ownerUserId = serializeStr_(matchedRow[1]);
+    var isProtected = Boolean(ownerUserId);
+    if (isProtected) {
+      var users = readUsersFromSheet_(ss);
+      if (!activeSessionId || !validateActiveSession_(ss, users, activeSessionId)) {
+        return { ok: false, unauthorized: true, error: 'Unauthorized' };
+      }
+      if (cachedStr) {
+        var protCached = JSON.parse(cachedStr);
+        return {
+          ok: true,
+          fileId: fileIdOrImageId,
+          mimeType: protCached.mimeType,
+          base64: protCached.base64,
+          updatedAt: protCached.updatedAt,
+        };
+      }
     }
 
-    if (Array.isArray(payload.faqs)) {
-      const rows = payload.faqs.map(function (f) {
-        return [f.id, f.question, f.answer, Number(f.order || 1), Boolean(f.isPublished)];
-      });
-      replaceSheetRows_(sysDb.getSheetByName('Faqs'), rows);
-    }
+    var deletedAt = serializeStr_(matchedRow[16]);
+    var driveFileId = serializeStr_(matchedRow[10]);
+    var legacyUrl = serializeStr_(matchedRow[12]);
+    var mimeType = serializeStr_(matchedRow[6]) || 'image/jpeg';
+    var updatedAt = serializeStr_(matchedRow[15]);
 
-    if (Array.isArray(payload.ratings)) {
-      const rows = payload.ratings.map(function (r) {
-        return [
-          r.id, r.complaintId, Number(r.serviceScore || 5),
-          Number(r.speedScore || 5), Number(r.communicationScore || 5),
-          Number(r.resolutionScore || 5), r.comment || '', r.createdAt || nowIso
-        ];
-      });
-      replaceSheetRows_(sysDb.getSheetByName('SatisfactionRatings'), rows);
-    }
-
-    if (payload.settings && typeof payload.settings === 'object') {
-      const sRows = Object.keys(payload.settings).map(function (k) {
-        const v = payload.settings[k];
-        const valueType = Array.isArray(v) || (typeof v === 'object' && v !== null) ? 'json' : typeof v;
-        const serialized = valueType === 'json' ? JSON.stringify(v) : String(v);
-        const cat = k.indexOf('enable') === 0 ? 'notification'
-          : (k.indexOf('sla') === 0 || k.indexOf('max') === 0 || k.indexOf('allow') === 0 || k.indexOf('allowed') === 0) ? 'complaint'
-          : 'organization';
-        return [cat, k, serialized, valueType, nowIso];
-      });
-      replaceSheetRows_(sysDb.getSheetByName('Settings'), sRows);
-    }
-
-    syncReportingDatabase();
-    const newRev = bumpDataRevision_();
-    const newFp = computeLiveSystemFingerprint_(sysDb);
-    return { ok: true, revision: newRev, fingerprint: newFp };
-  } finally {
-    lock.releaseLock();
-  }
-}
-
-function searchComplaintByTracking(query) {
-  const normalized = String(query || '').trim().toUpperCase();
-  if (!normalized) return null;
-
-  const sysDb = getSystemDatabase_();
-  const complaints = sheetToSerializedObjects_(sysDb.getSheetByName('Complaints'));
-  const foundRaw = complaints.find(function (c) {
-    return String(c.trackingNumber || '').trim().toUpperCase() === normalized;
-  });
-  if (!foundRaw) return null;
-
-  const complaint = Object.assign({}, foundRaw, {
-    isAnonymous: Boolean(foundRaw.isAnonymous === true || foundRaw.isAnonymous === 'true'),
-    isPublicResolution: Boolean(foundRaw.isPublicResolution === true || foundRaw.isPublicResolution === 'true'),
-    departmentId: foundRaw.departmentId || null,
-    assignedOfficerId: foundRaw.assignedOfficerId || null,
-    intakeOfficerId: foundRaw.intakeOfficerId || null,
-    dueDate: foundRaw.dueDate || null,
-    completedAt: foundRaw.completedAt || null,
-    attachments: parseJsonSafe_(foundRaw.attachmentsJson, [])
-  });
-
-  const histories = sheetToSerializedObjects_(sysDb.getSheetByName('ComplaintHistories'))
-    .filter(function (h) { return h.complaintId === complaint.id; })
-    .map(function (h) {
-      return Object.assign({}, h, {
-        fromStatus: h.fromStatus || null,
-        toStatus: h.toStatus || null,
-        actorId: h.actorId || null,
-        departmentId: h.departmentId || null,
-        assignedToId: h.assignedToId || null,
-        nextScheduleDate: h.nextScheduleDate || null,
-        isVisibleToCitizen: Boolean(h.isVisibleToCitizen === true || h.isVisibleToCitizen === 'true'),
-        attachments: parseJsonSafe_(h.attachmentsJson, [])
-      });
-    });
-
-  const ratings = sheetToSerializedObjects_(sysDb.getSheetByName('SatisfactionRatings'))
-    .filter(function (r) { return r.complaintId === complaint.id; })
-    .map(function (r) {
-      return Object.assign({}, r, {
-        serviceScore: Number(r.serviceScore || 0),
-        speedScore: Number(r.speedScore || 0),
-        communicationScore: Number(r.communicationScore || 0),
-        resolutionScore: Number(r.resolutionScore || 0)
-      });
-    });
-
-  return {
-    complaint: complaint,
-    histories: histories,
-    ratings: ratings
-  };
-}
-
-function getStorageFolder_() {
-  const props = PropertiesService.getScriptProperties();
-  const storageId = props.getProperty(SETUP_CONSTANTS.PROPS.STORAGE_FOLDER_ID);
-  if (storageId) {
-    try {
-      const f = DriveApp.getFolderById(storageId);
-      if (!f.isTrashed()) return f;
-    } catch (e) {}
-  }
-  initialSetup();
-  return DriveApp.getFolderById(PropertiesService.getScriptProperties().getProperty(SETUP_CONSTANTS.PROPS.STORAGE_FOLDER_ID));
-}
-
-const STORAGE_DOMAIN_REGISTRY = {
-  'complaints.evidence': {
-    basePath: ['complaints', 'evidence'],
-    entityType: 'complaint',
-    datePartition: true,
-    entitySubfolder: true,
-    accessPolicy: 'restricted'
-  },
-  'complaints.progress': {
-    basePath: ['complaints', 'progress'],
-    entityType: 'complaint_history',
-    datePartition: true,
-    entitySubfolder: true,
-    accessPolicy: 'restricted'
-  },
-  'users.avatars': {
-    basePath: ['users', 'avatars'],
-    entityType: 'user',
-    datePartition: false,
-    entitySubfolder: true,
-    accessPolicy: 'internal'
-  },
-  'news.media': {
-    basePath: ['news', 'media'],
-    entityType: 'news',
-    datePartition: true,
-    entitySubfolder: false,
-    accessPolicy: 'public'
-  },
-  'portal.banners': {
-    basePath: ['portal', 'banners'],
-    entityType: 'portal',
-    datePartition: false,
-    entitySubfolder: false,
-    accessPolicy: 'public'
-  }
-};
-
-function getOrCreateFolderNode_(parent, name) {
-  const iter = parent.getFoldersByName(name);
-  return iter.hasNext() ? iter.next() : parent.createFolder(name);
-}
-
-function resolveStorageTargetFolder_(storageFolder, domainKey, recordId, date) {
-  const cfg = STORAGE_DOMAIN_REGISTRY[domainKey] || {
-    basePath: String(domainKey || 'general.files').split('.'),
-    entityType: 'general',
-    datePartition: true,
-    entitySubfolder: Boolean(recordId),
-    accessPolicy: 'restricted'
-  };
-
-  let current = storageFolder;
-  const pathParts = cfg.basePath.slice();
-  cfg.basePath.forEach(function (segment) {
-    current = getOrCreateFolderNode_(current, segment);
-  });
-
-  let partition = '';
-  if (cfg.datePartition) {
-    partition = Utilities.formatDate(date || new Date(), 'Asia/Bangkok', 'yyyy-MM');
-    current = getOrCreateFolderNode_(current, partition);
-    pathParts.push(partition);
-  }
-
-  const cleanRecordId = recordId ? String(recordId).trim() : '';
-  if (cfg.entitySubfolder && cleanRecordId) {
-    current = getOrCreateFolderNode_(current, cleanRecordId);
-    pathParts.push(cleanRecordId);
-  }
-
-  return {
-    domainKey: domainKey || 'general.files',
-    entityType: cfg.entityType,
-    recordId: cleanRecordId,
-    accessPolicy: cfg.accessPolicy,
-    partition: partition,
-    storagePath: 'Storage/' + pathParts.join('/'),
-    folder: current
-  };
-}
-
-function getOrCreatePartitionFolder_(storageFolder, date) {
-  return resolveStorageTargetFolder_(storageFolder, 'complaints.evidence', '', date);
-}
-
-function getExtensionFromMime_(mimeType, fileName) {
-  const m = String(mimeType || '').toLowerCase();
-  if (m === 'image/jpeg' || m === 'image/jpg') return 'jpg';
-  if (m === 'image/png') return 'png';
-  if (m === 'image/webp') return 'webp';
-  if (m === 'image/svg+xml') return 'svg';
-  if (m === 'application/pdf') return 'pdf';
-  const parts = String(fileName || '').split('.');
-  return parts.length > 1 ? parts.pop().toLowerCase() : 'bin';
-}
-
-function uploadFileChunk(payload) {
-  if (!payload || !payload.uploadId) return { ok: false };
-  const cache = CacheService.getScriptCache();
-  const key = 'chunk_' + payload.uploadId + '_' + payload.chunkIndex;
-  cache.put(key, String(payload.chunkData || ''), 600);
-  cache.put('meta_' + payload.uploadId, JSON.stringify({ totalChunks: Number(payload.totalChunks || 1) }), 600);
-  return { ok: true, chunkIndex: payload.chunkIndex };
-}
-
-function abortChunkedUpload(uploadId) {
-  if (!uploadId) return { ok: true };
-  const cache = CacheService.getScriptCache();
-  const metaRaw = cache.get('meta_' + uploadId);
-  if (metaRaw) {
-    const meta = parseJsonSafe_(metaRaw, { totalChunks: 0 });
-    for (let i = 0; i < Number(meta.totalChunks || 0); i++) {
-      cache.remove('chunk_' + uploadId + '_' + i);
-    }
-    cache.remove('meta_' + uploadId);
-  }
-  return { ok: true };
-}
-
-function finalizeChunkedUpload(meta) {
-  if (!meta || !meta.uploadId) return { ok: false, error: 'Invalid upload metadata' };
-  const cache = CacheService.getScriptCache();
-  const metaRaw = cache.get('meta_' + meta.uploadId);
-  const totalChunks = metaRaw ? Number(parseJsonSafe_(metaRaw, { totalChunks: 1 }).totalChunks || 1) : 1;
-
-  const chunks = [];
-  for (let i = 0; i < totalChunks; i++) {
-    const part = cache.get('chunk_' + meta.uploadId + '_' + i);
-    if (part === null) {
-      abortChunkedUpload(meta.uploadId);
-      return { ok: false, error: 'Missing upload chunk' };
-    }
-    chunks.push(part);
-  }
-
-  const bytes = Utilities.base64Decode(chunks.join(''));
-  abortChunkedUpload(meta.uploadId);
-
-  const sysDb = getSystemDatabase_();
-  const fileSheet = sysDb.getSheetByName('FileMetadata');
-  const existingFiles = sheetToSerializedObjects_(fileSheet);
-
-  const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, bytes);
-  const checksum = meta.checksum || digest.map(function (b) {
-    const v = (b < 0 ? b + 256 : b).toString(16);
-    return v.length === 1 ? '0' + v : v;
-  }).join('');
-
-  for (let i = 0; i < existingFiles.length; i++) {
-    const row = existingFiles[i];
-    if (row.checksum === checksum && row.status !== 'deleted') {
+    if (driveFileId) {
       try {
-        const df = DriveApp.getFileById(row.driveFileId);
-        if (!df.isTrashed()) {
-          return {
-            ok: true,
-            fileId: row.id,
-            sizeBytes: Number(row.sizeBytes || bytes.length),
-            mimeType: row.mimeType,
-            deduplicated: true
-          };
+        var dFile = DriveApp.getFileById(driveFileId);
+        if (dFile.isTrashed()) {
+          if (!deletedAt) {
+            matchedRow[16] = new Date().toISOString();
+            matchedRow[15] = matchedRow[16];
+            replaceSheetData_(ss, 'FileMetadata', rows);
+          }
+          return { ok: false, deleted: true, fileId: serializeStr_(matchedRow[0]) };
         }
-      } catch (e) {}
-    }
-  }
-
-  const domainKey = meta.domainKey || (meta.category === 'avatar' ? 'users.avatars' : meta.category === 'news' ? 'news.media' : 'complaints.evidence');
-  const storageFolder = getStorageFolder_();
-  const target = resolveStorageTargetFolder_(storageFolder, domainKey, meta.recordId || '', new Date());
-  const fileId = Utilities.getUuid();
-  const ext = getExtensionFromMime_(meta.mimeType, meta.fileName);
-  const physicalName = fileId + '.' + ext;
-
-  const blob = Utilities.newBlob(bytes, meta.mimeType || 'application/octet-stream', physicalName);
-  const createdFile = target.folder.createFile(blob);
-  const nowIso = new Date().toISOString();
-
-  fileSheet.appendRow([
-    fileId,
-    createdFile.getId(),
-    meta.fileName || physicalName,
-    meta.mimeType || createdFile.getMimeType(),
-    createdFile.getSize(),
-    target.domainKey,
-    target.entityType,
-    target.recordId,
-    target.storagePath + '/' + physicalName,
-    target.accessPolicy,
-    meta.category || 'evidence',
-    checksum,
-    createdFile.getUrl(),
-    '',
-    target.partition,
-    'active',
-    '',
-    meta.uploadedBy || 'user',
-    nowIso,
-    ''
-  ]);
-
-  return {
-    ok: true,
-    fileId: fileId,
-    storagePath: target.storagePath + '/' + physicalName,
-    sizeBytes: createdFile.getSize(),
-    mimeType: meta.mimeType || createdFile.getMimeType()
-  };
-}
-
-function replaceStoredFile(oldFileId, newUploadMeta) {
-  const res = finalizeChunkedUpload(newUploadMeta);
-  if (res && res.ok && oldFileId && oldFileId !== res.fileId) {
-    softDeleteFile(oldFileId);
-  }
-  return res;
-}
-
-function softDeleteFile(fileId) {
-  if (!fileId) return { ok: false };
-  const sysDb = getSystemDatabase_();
-  const sheet = sysDb.getSheetByName('FileMetadata');
-  const values = sheet.getDataRange().getValues();
-  const headers = values[0];
-  const statusCol = headers.indexOf('status') + 1;
-  const deletedAtCol = headers.indexOf('deletedAt') + 1;
-  const driveIdCol = headers.indexOf('driveFileId');
-
-  for (let i = 1; i < values.length; i++) {
-    if (String(values[i][0]) === String(fileId)) {
-      const driveId = String(values[i][driveIdCol] || '');
-      if (driveId) {
-        try { DriveApp.getFileById(driveId).setTrashed(true); } catch (e) {}
-      }
-      if (statusCol > 0) sheet.getRange(i + 1, statusCol).setValue('deleted');
-      if (deletedAtCol > 0) sheet.getRange(i + 1, deletedAtCol).setValue(new Date().toISOString());
-      CacheService.getScriptCache().remove('file_data_' + fileId);
-      return { ok: true };
-    }
-  }
-  return { ok: false };
-}
-
-function restoreSoftDeletedFile(fileId) {
-  if (!fileId) return { ok: false };
-  const sysDb = getSystemDatabase_();
-  const sheet = sysDb.getSheetByName('FileMetadata');
-  const values = sheet.getDataRange().getValues();
-  const headers = values[0];
-  const statusCol = headers.indexOf('status') + 1;
-  const deletedAtCol = headers.indexOf('deletedAt') + 1;
-  const driveIdCol = headers.indexOf('driveFileId');
-
-  for (let i = 1; i < values.length; i++) {
-    if (String(values[i][0]) === String(fileId)) {
-      const driveId = String(values[i][driveIdCol] || '');
-      if (driveId) {
-        try { DriveApp.getFileById(driveId).setTrashed(false); } catch (e) {}
-      }
-      if (statusCol > 0) sheet.getRange(i + 1, statusCol).setValue('active');
-      if (deletedAtCol > 0) sheet.getRange(i + 1, deletedAtCol).setValue('');
-      return { ok: true };
-    }
-  }
-  return { ok: false };
-}
-
-function getProtectedFileDataUrl(fileId, sessionId) {
-  const cleanId = String(fileId || '').replace(/^gas-file:\/\//, '').trim();
-  if (!cleanId) return { ok: false, error: 'Missing fileId' };
-
-  const sessionCheck = validateSession(sessionId);
-  if (!sessionCheck || !sessionCheck.ok || !sessionCheck.session) {
-    return { ok: false, error: 'Unauthorized' };
-  }
-
-  const sysDb = getSystemDatabase_();
-  const users = sheetToSerializedObjects_(sysDb.getSheetByName('Users'));
-  const user = users.find(function (u) {
-    return String(u.id) === String(sessionCheck.session.userId) && String(u.status) === 'active';
-  });
-  if (!user) return { ok: false, error: 'Unauthorized' };
-
-  const rows = sheetToSerializedObjects_(sysDb.getSheetByName('FileMetadata'));
-  const row = rows.find(function (r) { return String(r.id) === cleanId; });
-  if (!row || !row.driveFileId || String(row.status) === 'deleted') {
-    return { ok: false, deleted: true, error: 'File not found' };
-  }
-
-  const rolePerms = getRolePermissionsCached_(sysDb);
-  const perms = rolePerms[user.roleKey] || {};
-  const canViewAll = Boolean(perms.view_all_complaints || perms.manage_complaints || perms.manage_system || perms.view_reports);
-  if (String(row.entityType) === 'complaint' && row.recordId && !canViewAll) {
-    const complaints = sheetToSerializedObjects_(sysDb.getSheetByName('Complaints'));
-    const comp = complaints.find(function (c) { return String(c.id) === String(row.recordId); });
-    if (comp) {
-      const profiles = sheetToSerializedObjects_(sysDb.getSheetByName('UserProfiles'));
-      const profile = profiles.find(function (p) { return String(p.userId) === String(user.id); });
-      const userDeptId = profile ? String(profile.departmentId || '') : '';
-      const isAssigned = String(comp.assignedOfficerId || '') === String(user.id);
-      const isSameDept = userDeptId && String(comp.departmentId || '') === userDeptId;
-      if (!isAssigned && !isSameDept) {
-        return { ok: false, error: 'Forbidden' };
-      }
-    }
-  }
-
-  const cache = CacheService.getScriptCache();
-  const cached = cache.get('prot_file_' + cleanId);
-  if (cached) {
-    return {
-      ok: true,
-      dataUrl: cached,
-      mimeType: String(row.mimeType || 'application/octet-stream'),
-      fileName: String(row.fileName || cleanId)
-    };
-  }
-
-  try {
-    const file = DriveApp.getFileById(row.driveFileId);
-    if (file.isTrashed()) return { ok: false, deleted: true, error: 'File deleted' };
-    const blob = file.getBlob();
-    const mime = String(row.mimeType || blob.getContentType() || 'application/octet-stream');
-    const dataUrl = 'data:' + mime + ';base64,' + Utilities.base64Encode(blob.getBytes());
-    if (dataUrl.length < 90000) {
-      cache.put('prot_file_' + cleanId, dataUrl, 600);
-    }
-    return {
-      ok: true,
-      dataUrl: dataUrl,
-      mimeType: mime,
-      fileName: String(row.fileName || file.getName() || cleanId)
-    };
-  } catch (e) {
-    return { ok: false, deleted: true, error: String(e) };
-  }
-}
-
-function getFileDataUri(fileId) {
-  const cleanId = String(fileId || '').replace(/^gas-file:\/\//, '').trim();
-  const sysDb = getSystemDatabase_();
-  const rows = sheetToSerializedObjects_(sysDb.getSheetByName('FileMetadata'));
-  const row = rows.find(function (r) { return String(r.id) === cleanId; });
-  if (!row || !row.driveFileId || String(row.status) === 'deleted') return { ok: false, deleted: true };
-  if (String(row.accessPolicy || 'private') !== 'public') {
-    return { ok: false, error: 'Protected file requires session' };
-  }
-
-  const cache = CacheService.getScriptCache();
-  const cached = cache.get('file_data_' + cleanId);
-  if (cached) return { ok: true, dataUri: cached };
-
-  try {
-    const file = DriveApp.getFileById(row.driveFileId);
-    if (file.isTrashed()) return { ok: false, deleted: true };
-    const blob = file.getBlob();
-    const mime = row.mimeType || blob.getContentType() || 'application/octet-stream';
-    const dataUri = 'data:' + mime + ';base64,' + Utilities.base64Encode(blob.getBytes());
-    if (dataUri.length < 90000) {
-      cache.put('file_data_' + cleanId, dataUri, 600);
-    }
-    return { ok: true, dataUri: dataUri };
-  } catch (e) {
-    return { ok: false, deleted: true };
-  }
-}
-
-function syncDriveMetadata_(sysDb) {
-  const sheet = sysDb.getSheetByName('FileMetadata');
-  if (!sheet || sheet.getLastRow() < 2) {
-    return { activeFileMap: {}, deletedFileIds: [] };
-  }
-
-  const values = sheet.getDataRange().getValues();
-  const headers = values[0];
-  const idIdx = headers.indexOf('id');
-  const driveIdIdx = headers.indexOf('driveFileId');
-  const mimeIdx = headers.indexOf('mimeType');
-  const policyIdx = headers.indexOf('accessPolicy');
-  const statusIdx = headers.indexOf('status');
-  const deletedAtIdx = headers.indexOf('deletedAt');
-
-  const cache = CacheService.getScriptCache();
-  const activeFileMap = {};
-  const deletedFileIds = [];
-
-  for (let i = 1; i < values.length; i++) {
-    const fileId = String(values[i][idIdx] || '');
-    const driveId = String(values[i][driveIdIdx] || '');
-    const mime = String(values[i][mimeIdx] || 'image/jpeg');
-    const accessPolicy = policyIdx >= 0 ? String(values[i][policyIdx] || 'private') : 'private';
-    const currentStatus = statusIdx >= 0 ? String(values[i][statusIdx] || 'active') : 'active';
-    if (!fileId || !driveId) continue;
-
-    let isTrashed = false;
-    let fileObj = null;
-    try {
-      fileObj = DriveApp.getFileById(driveId);
-      isTrashed = fileObj.isTrashed();
-    } catch (e) {
-      isTrashed = true;
-    }
-
-    if (isTrashed) {
-      if (currentStatus !== 'deleted' && statusIdx >= 0) {
-        sheet.getRange(i + 1, statusIdx + 1).setValue('deleted');
-        if (deletedAtIdx >= 0) sheet.getRange(i + 1, deletedAtIdx + 1).setValue(new Date().toISOString());
-      }
-      cache.remove('file_data_' + fileId);
-      cache.remove('prot_file_' + fileId);
-      deletedFileIds.push(fileId);
-    } else {
-      if (currentStatus === 'deleted' && statusIdx >= 0) {
-        sheet.getRange(i + 1, statusIdx + 1).setValue('active');
-        if (deletedAtIdx >= 0) sheet.getRange(i + 1, deletedAtIdx + 1).setValue('');
-      }
-      if (accessPolicy === 'public' && mime.indexOf('image/') === 0) {
-        const cached = cache.get('file_data_' + fileId);
-        if (cached) {
-          activeFileMap[fileId] = cached;
-        } else if (fileObj) {
+        if (deletedAt) {
+          matchedRow[16] = '';
+          matchedRow[15] = new Date().toISOString();
+          replaceSheetData_(ss, 'FileMetadata', rows);
+        }
+        var blob = dFile.getBlob();
+        var b64 = Utilities.base64Encode(blob.getBytes());
+        if (b64.length <= 85000) {
           try {
-            const bytes = fileObj.getBlob().getBytes();
-            if (bytes.length <= 250000) {
-              const dataUri = 'data:' + mime + ';base64,' + Utilities.base64Encode(bytes);
-              activeFileMap[fileId] = dataUri;
-              if (dataUri.length < 90000) {
-                cache.put('file_data_' + fileId, dataUri, 600);
-              }
+            cache.put('media_' + fileIdOrImageId, JSON.stringify({
+              mimeType: blob.getContentType() || mimeType,
+              base64: b64,
+              updatedAt: matchedRow[15],
+              isProtected: isProtected,
+            }), 300);
+          } catch (e) {}
+        }
+        return {
+          ok: true,
+          fileId: serializeStr_(matchedRow[0]),
+          mimeType: blob.getContentType() || mimeType,
+          base64: b64,
+          updatedAt: matchedRow[15],
+        };
+      } catch (driveErr) {
+        if (legacyUrl) {
+          return { ok: true, fileId: serializeStr_(matchedRow[0]), legacyUrl: legacyUrl, updatedAt: updatedAt };
+        }
+        return { ok: false, deleted: true, fileId: serializeStr_(matchedRow[0]) };
+      }
+    }
+
+    if (deletedAt) {
+      return { ok: false, deleted: true, fileId: serializeStr_(matchedRow[0]) };
+    }
+    if (legacyUrl) {
+      return { ok: true, fileId: serializeStr_(matchedRow[0]), legacyUrl: legacyUrl, updatedAt: updatedAt };
+    }
+
+    return { ok: false, error: 'File content unavailable' };
+  } catch (err) {
+    Logger.log('[getMediaContent] Error: ' + err);
+    return { ok: false, error: 'ไม่สามารถโหลดไฟล์ภาพได้' };
+  }
+}
+
+function softDeleteMedia(fileId, activeSessionId) {
+  if (!fileId) return { ok: false };
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) return { ok: false };
+  try {
+    var ss = resolveSystemDatabase_();
+    if (!ss) return { ok: false };
+    var actor = activeSessionId
+      ? resolveAuthenticatedSessionActor_(ss, readUsersFromSheet_(ss), activeSessionId)
+      : null;
+    var rows = readSheetValues_(ss, 'FileMetadata');
+    var nowIso = new Date().toISOString();
+    var changed = false;
+    for (var i = 0; i < rows.length; i++) {
+      if (serializeStr_(rows[i][0]) === fileId) {
+        var rowOwnerId = serializeStr_(rows[i][1]);
+        if (activeSessionId && (!actor || (actor.role !== 'admin' && rowOwnerId !== actor.userId))) {
+          return { ok: false, errorCode: 'FORBIDDEN' };
+        }
+        rows[i][15] = nowIso;
+        rows[i][16] = nowIso;
+        var driveId = serializeStr_(rows[i][10]);
+        var thumbId = serializeStr_(rows[i][11]);
+        if (driveId) {
+          try {
+            var df = DriveApp.getFileById(driveId);
+            var parents = df.getParents();
+            df.setTrashed(true);
+            while (parents.hasNext()) {
+              pruneEmptyStorageParents_(parents.next());
             }
           } catch (e) {}
         }
+        if (thumbId) {
+          try {
+            var tf = DriveApp.getFileById(thumbId);
+            var tParents = tf.getParents();
+            tf.setTrashed(true);
+            while (tParents.hasNext()) {
+              pruneEmptyStorageParents_(tParents.next());
+            }
+          } catch (e) {}
+        }
+        changed = true;
       }
     }
-  }
-
-  return { activeFileMap: activeFileMap, deletedFileIds: deletedFileIds };
-}
-
-function migrateLegacyImages() {
-  const lock = LockService.getScriptLock();
-  lock.waitLock(30000);
-  try {
-    const sysDb = getSystemDatabase_();
-    const storageFolder = getStorageFolder_();
-    const fileSheet = sysDb.getSheetByName('FileMetadata');
-    const existingFiles = sheetToSerializedObjects_(fileSheet);
-    const checksumMap = {};
-    existingFiles.forEach(function (f) {
-      if (f.checksum && f.status !== 'deleted') checksumMap[f.checksum] = f.id;
-    });
-
-    const migrated = [];
-    const failed = [];
-
-    function migrateUrlToStorage(rawUrl, domainKey, recordId, category) {
-      if (!rawUrl || (rawUrl.indexOf('http') !== 0 && rawUrl.indexOf('data:image/') !== 0)) {
-        return rawUrl;
-      }
-      let blob = null;
-      let mime = 'image/jpeg';
-      try {
-        if (rawUrl.indexOf('data:image/') === 0) {
-          const parts = rawUrl.split(',');
-          const m = parts[0].match(/^data:([^;]+)/i);
-          mime = m ? m[1] : 'image/png';
-          const bytes = parts[0].indexOf(';base64') !== -1
-            ? Utilities.base64Decode(parts[1])
-            : Utilities.newBlob(decodeURIComponent(parts[1])).getBytes();
-          blob = Utilities.newBlob(bytes, mime, 'legacy.' + getExtensionFromMime_(mime, ''));
-        } else {
-          const resp = UrlFetchApp.fetch(rawUrl, { muteHttpExceptions: true });
-          if (resp.getResponseCode() !== 200) throw new Error('HTTP ' + resp.getResponseCode());
-          blob = resp.getBlob();
-          mime = blob.getContentType() || 'image/jpeg';
-          if (mime.indexOf('image/') !== 0) throw new Error('Invalid image mime');
-        }
-        const bytes = blob.getBytes();
-        const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, bytes);
-        const checksum = digest.map(function (b) {
-          const v = (b < 0 ? b + 256 : b).toString(16);
-          return v.length === 1 ? '0' + v : v;
-        }).join('');
-
-        if (checksumMap[checksum]) {
-          migrated.push({ legacyUrl: rawUrl, fileId: checksumMap[checksum], deduplicated: true });
-          return checksumMap[checksum];
-        }
-
-        const target = resolveStorageTargetFolder_(storageFolder, domainKey, recordId || '', new Date());
-        const fileId = Utilities.getUuid();
-        const ext = getExtensionFromMime_(mime, '');
-        const physicalName = fileId + '.' + ext;
-        blob.setName(physicalName);
-        const createdFile = target.folder.createFile(blob);
-        fileSheet.appendRow([
-          fileId, createdFile.getId(), physicalName, mime,
-          createdFile.getSize(), target.domainKey, target.entityType,
-          target.recordId, target.storagePath + '/' + physicalName,
-          target.accessPolicy, category, checksum, createdFile.getUrl(),
-          '', target.partition, 'active', rawUrl, 'legacy-migration',
-          new Date().toISOString(), ''
-        ]);
-        checksumMap[checksum] = fileId;
-        migrated.push({ legacyUrl: rawUrl, fileId: fileId, deduplicated: false });
-        return fileId;
-      } catch (err) {
-        failed.push({ legacyUrl: rawUrl, error: String(err) });
-        return rawUrl;
-      }
+    if (changed) {
+      replaceSheetData_(ss, 'FileMetadata', rows);
+      try { CacheService.getScriptCache().remove('media_' + fileId); } catch (e) {}
     }
-
-    const newsSheet = sysDb.getSheetByName('News');
-    if (newsSheet && newsSheet.getLastRow() > 1) {
-      const vals = newsSheet.getDataRange().getValues();
-      const idCol = vals[0].indexOf('id');
-      const imgCol = vals[0].indexOf('imageId');
-      if (imgCol >= 0) {
-        for (let i = 1; i < vals.length; i++) {
-          const curr = String(vals[i][imgCol] || '');
-          const next = migrateUrlToStorage(curr, 'news.media', idCol >= 0 ? vals[i][idCol] : '', 'news');
-          if (next !== curr) newsSheet.getRange(i + 1, imgCol + 1).setValue(next);
-        }
-      }
-    }
-
-    const profilesSheet = sysDb.getSheetByName('UserProfiles');
-    if (profilesSheet && profilesSheet.getLastRow() > 1) {
-      const vals = profilesSheet.getDataRange().getValues();
-      const userIdCol = vals[0].indexOf('userId');
-      const avatarCol = vals[0].indexOf('avatarId');
-      if (avatarCol >= 0) {
-        for (let i = 1; i < vals.length; i++) {
-          const curr = String(vals[i][avatarCol] || '');
-          const next = migrateUrlToStorage(curr, 'users.avatars', userIdCol >= 0 ? vals[i][userIdCol] : '', 'avatars');
-          if (next !== curr) profilesSheet.getRange(i + 1, avatarCol + 1).setValue(next);
-        }
-      }
-    }
-
-    return { ok: true, migratedCount: migrated.length, failedCount: failed.length, migrated: migrated, failed: failed };
+    return { ok: true, deletedAt: nowIso };
   } finally {
     lock.releaseLock();
   }
 }
 
-function hexToBase64(hex) {
-  const clean = String(hex || '').replace(/[^0-9a-f]/gi, '');
-  const bytes = [];
-  for (let i = 0; i < clean.length; i += 2) {
-    const val = parseInt(clean.substr(i, 2), 16);
-    bytes.push(val > 127 ? val - 256 : val);
+function pruneEmptyStorageParents_(folder) {
+  try {
+    var props = PropertiesService.getScriptProperties();
+    var storageId = props.getProperty('STORAGE_FOLDER_ID');
+    var rootId = props.getProperty('ROOT_FOLDER_ID');
+    var current = folder;
+    while (current) {
+      var cid = current.getId();
+      if (cid === storageId || cid === rootId || current.getName() === 'Storage') {
+        break;
+      }
+      if (!current.getFiles().hasNext() && !current.getFolders().hasNext() && !current.isTrashed()) {
+        var parents = current.getParents();
+        current.setTrashed(true);
+        current = parents.hasNext() ? parents.next() : null;
+      } else {
+        break;
+      }
+    }
+  } catch (e) {
+    // Non-fatal pruning error
   }
-  return Utilities.base64Encode(bytes);
 }
 
-function bytesToHex(bytes) {
-  const hex = [];
-  for (let i = 0; i < bytes.length; i++) {
-    const v = (bytes[i] < 0 ? bytes[i] + 256 : bytes[i]).toString(16);
+function reconcileDriveFileTombstones_(ss) {
+  var rows = readSheetValues_(ss, 'FileMetadata');
+  var nowIso = new Date().toISOString();
+  var changed = false;
+  var deletedFileIds = [];
+  var restoredFileIds = [];
+  var activeFiles = [];
+
+  for (var i = 0; i < rows.length; i++) {
+    var fileId = serializeStr_(rows[i][0]);
+    var imageId = serializeStr_(rows[i][2]);
+    var driveId = serializeStr_(rows[i][10]);
+    var deletedAt = serializeStr_(rows[i][16]);
+
+    if (driveId) {
+      try {
+        var df = DriveApp.getFileById(driveId);
+        var trashed = df.isTrashed();
+        if (trashed && !deletedAt) {
+          rows[i][16] = nowIso;
+          rows[i][15] = nowIso;
+          deletedAt = nowIso;
+          changed = true;
+          deletedFileIds.push(fileId);
+          if (imageId) deletedFileIds.push(imageId);
+        } else if (!trashed && deletedAt) {
+          rows[i][16] = '';
+          rows[i][15] = nowIso;
+          deletedAt = '';
+          changed = true;
+          restoredFileIds.push(fileId);
+          if (imageId) restoredFileIds.push(imageId);
+        }
+      } catch (e) {
+        // Ignore transient lookup errors
+      }
+    }
+
+    if (deletedAt) {
+      deletedFileIds.push(fileId);
+      if (imageId) deletedFileIds.push(imageId);
+    } else {
+      activeFiles.push({
+        fileId: fileId,
+        imageId: imageId,
+        userId: serializeStr_(rows[i][1]),
+        hasDriveFile: Boolean(driveId),
+        updatedAt: serializeStr_(rows[i][15]),
+      });
+    }
+  }
+
+  if (changed) {
+    replaceSheetData_(ss, 'FileMetadata', rows);
+    PropertiesService.getScriptProperties().setProperty('DATA_REVISION', String(Date.now()));
+  }
+
+  return {
+    deletedFileIds: deletedFileIds,
+    restoredFileIds: restoredFileIds,
+    activeFiles: activeFiles,
+  };
+}
+
+/**
+ * Multi-tier backend search fallback (case-insensitive, whitespace-trimmed).
+ */
+function searchRecordsFallback(query) {
+  var q = String(query || '').trim().toLowerCase();
+  if (!q) return { ok: true, exams: [], courses: [], questions: [], users: [] };
+
+  try {
+    var ss = resolveSystemDatabase_();
+    if (!ss) return { ok: false, exams: [], courses: [], questions: [], users: [] };
+
+    var exams = readExamsFromSheet_(ss).filter(function (e) {
+      return (e.id && e.id.toLowerCase() === q) ||
+        (e.title && e.title.toLowerCase().indexOf(q) !== -1) ||
+        (e.description && e.description.toLowerCase().indexOf(q) !== -1);
+    });
+
+    var courses = readCoursesFromSheet_(ss).filter(function (c) {
+      return (c.id && c.id.toLowerCase() === q) ||
+        (c.code && c.code.toLowerCase().indexOf(q) !== -1) ||
+        (c.name && c.name.toLowerCase().indexOf(q) !== -1);
+    });
+
+    var questions = readQuestionsFromSheet_(ss).filter(function (qu) {
+      return (qu.id && qu.id.toLowerCase() === q) ||
+        (qu.prompt && qu.prompt.toLowerCase().indexOf(q) !== -1);
+    });
+
+    var users = readUsersFromSheet_(ss).filter(function (u) {
+      return (u.id && u.id.toLowerCase() === q) ||
+        (u.username && u.username.toLowerCase().indexOf(q) !== -1) ||
+        (u.email && u.email.toLowerCase().indexOf(q) !== -1) ||
+        (u.fullName && u.fullName.toLowerCase().indexOf(q) !== -1);
+    });
+
+    return {
+      ok: true,
+      exams: exams,
+      courses: courses,
+      questions: questions,
+      users: users,
+    };
+  } catch (err) {
+    Logger.log('[searchRecordsFallback] Error: ' + err);
+    return { ok: false, exams: [], courses: [], questions: [], users: [] };
+  }
+}
+
+function computeSha256Hex_(bytes) {
+  var digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, bytes);
+  var hex = [];
+  for (var i = 0; i < digest.length; i++) {
+    var v = (digest[i] < 0 ? digest[i] + 256 : digest[i]).toString(16);
     hex.push(v.length === 1 ? '0' + v : v);
   }
   return hex.join('');
 }
 
-function generateSecureRandomHex(byteLength) {
-  const len = Number(byteLength || 16);
-  const seed = Utilities.getUuid() + '|' + new Date().getTime() + '|' + Math.random();
-  const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, seed);
-  return bytesToHex(digest).slice(0, len * 2);
-}
-
-function computePbkdf2HmacSha256(passwordStr, saltHex, iterations) {
-  const iters = Number(iterations || 10000);
-  const keyBytes = Utilities.newBlob(String(passwordStr || '')).getBytes();
-  const initialInput = Utilities.base64Decode(hexToBase64(String(saltHex || '') + '00000001'));
-  let u = Utilities.computeHmacSha256Signature(initialInput, keyBytes);
-  const dk = [];
-  for (let i = 0; i < u.length; i++) {
-    dk[i] = u[i];
-  }
-  for (let j = 2; j <= iters; j++) {
-    u = Utilities.computeHmacSha256Signature(u, keyBytes);
-    for (let k = 0; k < dk.length; k++) {
-      dk[k] = dk[k] ^ u[k];
+function resolveStoragePartitionFolder_(folderPath) {
+  var props = PropertiesService.getScriptProperties();
+  var storageId = props.getProperty('STORAGE_FOLDER_ID');
+  var current = null;
+  if (storageId) {
+    try {
+      current = DriveApp.getFolderById(storageId);
+    } catch (e) {
+      current = null;
     }
   }
-  return bytesToHex(dk);
-}
-
-function constantTimeEqual_(a, b) {
-  const strA = String(a || '');
-  const strB = String(b || '');
-  if (strA.length !== strB.length) return false;
-  let diff = 0;
-  for (let i = 0; i < strA.length; i++) {
-    diff |= strA.charCodeAt(i) ^ strB.charCodeAt(i);
+  if (!current) {
+    var rootId = props.getProperty('ROOT_FOLDER_ID');
+    var rootFolder = rootId ? DriveApp.getFolderById(rootId) : DriveApp.getRootFolder();
+    var it = rootFolder.getFoldersByName('Storage');
+    current = it.hasNext() ? it.next() : rootFolder.createFolder('Storage');
+    props.setProperty('STORAGE_FOLDER_ID', current.getId());
   }
-  return diff === 0;
-}
 
-function verifyPbkdf2Password_(passwordStr, storedHash) {
-  const parts = String(storedHash || '').split('$');
-  if (parts.length !== 3) return false;
-  const saltHex = parts[0];
-  const iterations = parseInt(parts[1], 10);
-  const expectedHex = parts[2];
-  if (!saltHex || !iterations || !expectedHex) return false;
-  const computedHex = computePbkdf2HmacSha256(passwordStr, saltHex, iterations);
-  return constantTimeEqual_(computedHex.toLowerCase(), expectedHex.toLowerCase());
-}
-
-function dispatchNewComplaintNotifications_(sysDb, newNotifications, payloadComplaints) {
-  try {
-    const complaints = Array.isArray(payloadComplaints) && payloadComplaints.length > 0
-      ? payloadComplaints
-      : sheetToSerializedObjects_(sysDb.getSheetByName('Complaints'));
-    const users = sheetToSerializedObjects_(sysDb.getSheetByName('Users'));
-    const complaintMap = {};
-    complaints.forEach(function (c) {
-      if (c && c.id) complaintMap[String(c.id)] = c;
-    });
-    const userMap = {};
-    users.forEach(function (u) {
-      if (u && u.id) userMap[String(u.id)] = u;
-    });
-
-    newNotifications.slice(0, 5).forEach(function (n) {
-      const comp = n.complaintId ? complaintMap[String(n.complaintId)] : null;
-      const eventPayload = {
-        trackingNumber: comp ? comp.trackingNumber : (n.trackingNumber || ''),
-        title: comp ? comp.title : n.title,
-        detail: n.message
-      };
-      const eventType = comp && comp.status === 'completed'
-        ? 'completed'
-        : comp && comp.status === 'awaiting_info'
-          ? 'awaiting_info'
-          : 'progress_updated';
-
-      if (n.recipientType === 'citizen' && comp && comp.reporterEmail) {
-        sendComplaintEmailNotification_(comp.reporterEmail, eventType, eventPayload, { id: 'system', role: 'system' });
-      } else if (n.recipientType === 'officer') {
-        const officer = n.recipientUserId ? userMap[String(n.recipientUserId)] : null;
-        if (officer && officer.email) {
-          sendComplaintEmailNotification_(officer.email, 'assigned', eventPayload, { id: 'system', role: 'system' });
-        }
-        sendComplaintLineNotification_('', 'assigned', eventPayload, { id: 'system', role: 'system' });
-      }
-    });
-  } catch (e) {
-    // Non-fatal: In-App Notifications already saved
-  }
-}
-
-function validatePasswordStrength_(password) {
-  const raw = String(password || '');
-  return raw.length >= 8 && /[A-Z]/.test(raw) && /[a-z]/.test(raw) && /[0-9]/.test(raw);
-}
-
-function getRolePermissionsCached_(sysDb) {
-  const cache = CacheService.getScriptCache();
-  const cached = cache.get('rbac_matrix_v1');
-  if (cached) {
-    try { return JSON.parse(cached); } catch (e) {}
-  }
-  const rows = sheetToSerializedObjects_(sysDb.getSheetByName('RolePermissions'));
-  const matrix = {};
-  rows.forEach(function (r) {
-    const rk = String(r.roleKey || r.roleId || r.role || '');
-    const pk = String(r.permissionKey || r.permission || '');
-    const allowed = Boolean(r.allowed === true || r.allowed === 'true');
-    if (rk && pk) {
-      if (!matrix[rk]) matrix[rk] = {};
-      matrix[rk][pk] = allowed;
-    }
+  var segments = String(folderPath || '').split('/').filter(function (s) {
+    return s && s !== 'Storage';
   });
-  try {
-    cache.put('rbac_matrix_v1', JSON.stringify(matrix), 300);
-  } catch (e) {}
-  return matrix;
-}
-
-function invalidateRbacCache_() {
-  try {
-    CacheService.getScriptCache().remove('rbac_matrix_v1');
-  } catch (e) {}
-}
-
-function revokeSessionsForUsers_(sysDb, userIdSet, exceptSessionId) {
-  const sessionsSheet = sysDb.getSheetByName('Sessions');
-  if (!sessionsSheet || sessionsSheet.getLastRow() < 2) return;
-  const values = sessionsSheet.getDataRange().getValues();
-  const headers = values[0].map(String);
-  const sidIdx = headers.indexOf('sessionId');
-  const uidIdx = headers.indexOf('userId');
-  const statusIdx = headers.indexOf('status');
-  if (uidIdx === -1 || statusIdx === -1) return;
-
-  let changed = false;
-  for (let i = 1; i < values.length; i++) {
-    const uid = String(values[i][uidIdx] || '');
-    const sid = sidIdx >= 0 ? String(values[i][sidIdx] || '') : '';
-    if (userIdSet[uid] && (!exceptSessionId || sid !== String(exceptSessionId)) && String(values[i][statusIdx]) === 'active') {
-      values[i][statusIdx] = 'revoked';
-      changed = true;
-    }
+  for (var i = 0; i < segments.length; i++) {
+    var seg = segments[i];
+    var subIt = current.getFoldersByName(seg);
+    current = subIt.hasNext() ? subIt.next() : current.createFolder(seg);
   }
-  if (changed) {
-    sessionsSheet.getRange(2, 1, values.length - 1, headers.length).setValues(values.slice(1));
-  }
+  return current;
 }
 
-function completePrimarySetup(payload) {
-  const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
+
+/* ============================================================================
+ * Server-Side Custom Authentication (Username/Password + PBKDF2-HMAC-SHA-256)
+ * ========================================================================== */
+
+function authenticateUser(identifier, password, rememberMe) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) {
+    return { ok: false, errorCode: 'LOCK_BUSY' };
+  }
+
   try {
-    const sysDb = getSystemDatabase_();
-    const usersSheet = sysDb.getSheetByName('Users');
-    if (usersSheet && usersSheet.getLastRow() >= 2) {
-      return { ok: false, error: 'Setup already completed' };
+    var ss = resolveSystemDatabase_();
+    if (!ss) return { ok: false, errorCode: 'DB_UNAVAILABLE' };
+
+    // Verify and heal protected roles/statuses/settings before login
+    verifyAndHealIntegrityRegistries_(ss);
+
+    var normalized = normLower_(identifier);
+    var rawPwd = String(password || '');
+
+    // Server-side failed-login rate limiting via CacheService (5 attempts / 15 min)
+    var cache = CacheService.getScriptCache();
+    var rateKey = 'login_fail_' + Utilities.base64Encode(Utilities.newBlob(normalized).getBytes()).slice(0, 40);
+    var failCount = Number(cache.get(rateKey) || 0);
+    if (failCount >= 5) {
+      appendAuthMailAuditLog_(ss, normalized || 'anonymous', 'LOGIN_RATE_LIMITED', normalized || 'anonymous', '15m_window');
+      return { ok: false, errorCode: 'RATE_LIMITED' };
     }
 
-    const username = String(payload && payload.username || '').trim().toLowerCase();
-    const email = String(payload && payload.email || '').trim().toLowerCase();
-    const fullName = String(payload && payload.fullName || '').trim();
-    const password = String(payload && payload.password || '');
+    var cols = readUserHeadersMap_(ss);
+    var rows = readSheetValues_(ss, 'Users');
 
-    if (!username || !email || !fullName) {
-      return { ok: false, error: 'Missing required fields' };
-    }
-    if (!validatePasswordStrength_(password)) {
-      return { ok: false, error: 'Password does not meet security policy' };
-    }
-
-    const nowIso = new Date().toISOString();
-    const saltHex = generateSecureRandomHex(16);
-    const derivedHex = computePbkdf2HmacSha256(password, saltHex, 10000);
-    const passwordHash = saltHex + '$10000$' + derivedHex;
-    const primaryId = 'u-primary';
-
-    usersSheet.getRange(2, 1, 1, 12).setValues([[
-      primaryId, username, email, passwordHash, fullName, 'admin',
-      'active', false, true, nowIso, nowIso, nowIso
-    ]]);
-
-    const profilesSheet = sysDb.getSheetByName('UserProfiles');
-    if (profilesSheet) {
-      profilesSheet.getRange(Math.max(profilesSheet.getLastRow() + 1, 2), 1, 1, 8).setValues([[
-        'prof-' + primaryId, primaryId, '', 'ผู้ดูแลหลักระบบ', '', 'avatar-01', nowIso, nowIso
-      ]]);
+    var matchedRow = null;
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      var uname = cols.username !== -1 ? normLower_(r[cols.username]) : '';
+      var uemail = cols.email !== -1 ? normLower_(r[cols.email]) : '';
+      if ((uname && uname === normalized) || (uemail && uemail === normalized)) {
+        matchedRow = r;
+        break;
+      }
     }
 
-    const rpSheet = sysDb.getSheetByName('RolePermissions');
-    if (rpSheet && rpSheet.getLastRow() < 2) {
-      replaceSheetRows_(rpSheet, [
-        ['admin', 'manage_all', true, nowIso],
-        ['complaint_officer', 'intake_and_assign', true, nowIso],
-        ['assigned_officer', 'update_assigned_progress', true, nowIso]
-      ]);
-      invalidateRbacCache_();
+    if (!matchedRow) {
+      cache.put(rateKey, String(failCount + 1), 900);
+      return { ok: false, errorCode: 'INVALID_CREDENTIALS' };
     }
 
-    const sessionId = 'sess-' + Utilities.getUuid();
-    const expires = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
-    const sessionsSheet = sysDb.getSheetByName('Sessions');
-    sessionsSheet.getRange(Math.max(sessionsSheet.getLastRow() + 1, 2), 1, 1, 7).setValues([[
-      sessionId, primaryId, 'admin', nowIso, expires, nowIso, 'active'
-    ]]);
-
-    const auditSheet = sysDb.getSheetByName('AuditLogs');
-    if (auditSheet) {
-      auditSheet.getRange(Math.max(auditSheet.getLastRow() + 1, 2), 1, 1, 8).setValues([[
-        'aud-' + Date.now(), primaryId, 'admin', 'PRIMARY_ACCOUNT_BOOTSTRAP',
-        'user', primaryId, 'Bootstrap primary account ' + username, nowIso
-      ]]);
+    var userId = cols.id !== -1 ? serializeStr_(matchedRow[cols.id]) : '';
+    var resetMapCheck = getForcePasswordResetMap_();
+    var storedHash = cols.passwordHash !== -1 ? serializeStr_(matchedRow[cols.passwordHash]) : '';
+    if ((userId && resetMapCheck[userId]) || !storedHash) {
+      cache.put(rateKey, String(failCount + 1), 900);
+      return { ok: false, errorCode: 'PASSWORD_RESET_REQUIRED' };
     }
+
+    if (!verifyCodePasswordPbkdf2_(rawPwd, storedHash)) {
+      cache.put(rateKey, String(failCount + 1), 900);
+      return { ok: false, errorCode: 'INVALID_CREDENTIALS' };
+    }
+
+    cache.remove(rateKey);
+
+    var userId = cols.id !== -1 ? serializeStr_(matchedRow[cols.id]) : '';
+    var userId = cols.id !== -1 ? serializeStr_(matchedRow[cols.id]) : '';
+    var status = cols.status !== -1 ? serializeStr_(matchedRow[cols.status]) : 'active';
+    if (status === 'suspended') {
+      return { ok: false, errorCode: 'ACCOUNT_SUSPENDED' };
+    }
+
+    var nowMs = Date.now();
+    var nowIso = new Date(nowMs).toISOString();
+    var ttlMs = rememberMe ? 30 * 24 * 60 * 60 * 1000 : 24 * 60 * 60 * 1000;
+    var expiresAt = new Date(nowMs + ttlMs).toISOString();
+    var sessionId = 'ses-' + Utilities.getUuid();
+
+    var sessRows = readSheetValues_(ss, 'Sessions');
+    var keptSess = [];
+    for (var s = 0; s < sessRows.length; s++) {
+      var st = serializeStr_(sessRows[s][2]);
+      var exp = serializeStr_(sessRows[s][4]);
+      if (st === 'active' && exp && exp <= nowIso) {
+        sessRows[s][2] = 'expired';
+      }
+      keptSess.push(sessRows[s]);
+    }
+    keptSess.push([sessionId, userId, 'active', nowIso, expiresAt, '']);
+    replaceSheetData_(ss, 'Sessions', keptSess);
+
+    var avatarMap = readUserAvatarMetadataMap_(ss);
+    var avatarMeta = avatarMap[userId] || { avatarId: '', avatarDataUrl: null };
+    var resetMap = getForcePasswordResetMap_();
+    var primaryAccountId = PropertiesService.getScriptProperties().getProperty('PRIMARY_ACCOUNT_ID') || '';
 
     return {
       ok: true,
       sessionId: sessionId,
+      expiresAt: expiresAt,
       user: {
-        id: primaryId,
+        id: userId,
+        username: cols.username !== -1 ? serializeStr_(matchedRow[cols.username]) : '',
+        email: cols.email !== -1 ? serializeStr_(matchedRow[cols.email]) : '',
+        phone: cols.phone !== -1 ? serializeStr_(matchedRow[cols.phone]) : '',
+        password: '',
+        fullName: cols.fullName !== -1 ? serializeStr_(matchedRow[cols.fullName]) : '',
+        role: (cols.role !== -1 ? serializeStr_(matchedRow[cols.role]) : '') || 'student',
+        status: status,
+        avatarId: avatarMeta.avatarId || '',
+        avatarDataUrl: avatarMeta.avatarDataUrl || null,
+        mustChangePassword: Boolean(resetMap[userId]),
+        isPrimaryAccount: Boolean(primaryAccountId && userId === primaryAccountId),
+        createdAt: cols.createdAt !== -1 ? serializeStr_(matchedRow[cols.createdAt]) : '',
+        updatedAt: cols.updatedAt !== -1 ? serializeStr_(matchedRow[cols.updatedAt]) : '',
+      },
+    };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function registerUser(payload) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) {
+    return { ok: false, errorCode: 'LOCK_BUSY' };
+  }
+
+  try {
+    var ss = resolveSystemDatabase_();
+    if (!ss) return { ok: false, errorCode: 'DB_UNAVAILABLE' };
+
+    // Verify and heal protected roles/statuses/settings before login
+    verifyAndHealIntegrityRegistries_(ss);
+
+    var settings = readSettingsFromSheetCached_(ss);
+    if (settings && settings.allowRegistration === false) {
+      return { ok: false, errorCode: 'REGISTRATION_DISABLED' };
+    }
+
+    var username = normLower_(payload && payload.username);
+    var email = normLower_(payload && payload.email);
+    var phone = normPhone_(payload && payload.phone);
+    var fullName = normText_(payload && payload.fullName);
+    var password = String((payload && payload.password) || '');
+
+    if (!isStrongPasswordServer_(password)) {
+      return { ok: false, errorCode: 'WEAK_PASSWORD' };
+    }
+
+    var cols = readUserHeadersMap_(ss);
+    var rows = readSheetValues_(ss, 'Users');
+    for (var i = 0; i < rows.length; i++) {
+      var uName = cols.username !== -1 ? normLower_(rows[i][cols.username]) : '';
+      var uMail = cols.email !== -1 ? normLower_(rows[i][cols.email]) : '';
+      if (uName === username) {
+        return { ok: false, errorCode: 'DUPLICATE_USERNAME' };
+      }
+      if (uMail === email) {
+        return { ok: false, errorCode: 'DUPLICATE_EMAIL' };
+      }
+    }
+
+    var nowIso = new Date().toISOString();
+    var userId = 'u-' + Utilities.getUuid();
+    var passwordHash = hashCodePasswordPbkdf2_(password);
+
+    rows.push([
+      userId,
+      username,
+      email,
+      phone,
+      passwordHash,
+      fullName,
+      'student',
+      'active',
+      nowIso,
+      nowIso,
+    ]);
+    replaceSheetData_(ss, 'Users', rows);
+    updateSingleUserRegistryEntry_(userId, 'student', 'active');
+
+    return {
+      ok: true,
+      user: {
+        id: userId,
         username: username,
         email: email,
+        phone: phone,
         password: '',
-        mustChangePassword: false,
-        isPrimaryAccount: true,
         fullName: fullName,
-        phone: '',
-        role: 'admin',
-        departmentId: null,
-        position: 'ผู้ดูแลหลักระบบ',
+        role: 'student',
         status: 'active',
         avatarId: 'avatar-01',
+        avatarDataUrl: null,
+        mustChangePassword: false,
         createdAt: nowIso,
         updatedAt: nowIso,
-        lastLoginAt: nowIso
-      }
+      },
     };
   } finally {
     lock.releaseLock();
   }
 }
 
-function changeOwnPassword(sessionId, currentPassword, newPassword) {
-  const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
+function changeUserPassword(userId, currentPassword, newPassword, currentSessionId) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) {
+    return { ok: false, errorCode: 'LOCK_BUSY' };
+  }
+
   try {
-    const sessCheck = validateSession(sessionId);
-    if (!sessCheck.ok || !sessCheck.session) {
-      return { ok: false, error: 'Invalid or expired session' };
-    }
-    if (!validatePasswordStrength_(newPassword)) {
-      return { ok: false, error: 'Password does not meet security policy' };
+    if (!isStrongPasswordServer_(newPassword)) {
+      return { ok: false, errorCode: 'WEAK_PASSWORD' };
     }
 
-    const sysDb = getSystemDatabase_();
-    const usersSheet = sysDb.getSheetByName('Users');
-    const values = usersSheet.getDataRange().getValues();
-    const headers = values[0].map(String);
-    const idIdx = headers.indexOf('id');
-    const hashIdx = headers.indexOf('passwordHash') >= 0 ? headers.indexOf('passwordHash') : headers.indexOf('password');
-    const roleIdx = headers.indexOf('roleKey') >= 0 ? headers.indexOf('roleKey') : headers.indexOf('roleId');
-    const updatedIdx = headers.indexOf('updatedAt');
-    const targetUserId = String(sessCheck.session.userId || '');
+    var ss = resolveSystemDatabase_();
+    if (!ss) return { ok: false, errorCode: 'DB_UNAVAILABLE' };
 
-    for (let i = 1; i < values.length; i++) {
-      if (String(values[i][idIdx]) === targetUserId) {
-        const storedHash = String(values[i][hashIdx] || '');
-        if (!verifyPbkdf2Password_(String(currentPassword || ''), storedHash)) {
-          return { ok: false, error: 'Current password is incorrect' };
+    // Verify and heal protected roles/statuses/settings before login
+    verifyAndHealIntegrityRegistries_(ss);
+
+    var cols = readUserHeadersMap_(ss);
+    var rows = readSheetValues_(ss, 'Users');
+    var nowIso = new Date().toISOString();
+    var found = false;
+    var userRole = 'student';
+    var userStatus = 'active';
+    var cleanUserId = normId_(userId);
+
+    for (var i = 0; i < rows.length; i++) {
+      if (cols.id !== -1 && normId_(rows[i][cols.id]) === cleanUserId) {
+        var storedHash = cols.passwordHash !== -1 ? serializeStr_(rows[i][cols.passwordHash]) : '';
+        if (!verifyCodePasswordPbkdf2_(String(currentPassword || ''), storedHash)) {
+          return { ok: false, errorCode: 'WRONG_CURRENT_PASSWORD' };
         }
-        const saltHex = generateSecureRandomHex(16);
-        const derivedHex = computePbkdf2HmacSha256(String(newPassword || ''), saltHex, 10000);
-        const nextHash = saltHex + '$10000$' + derivedHex;
-        const nowIso = new Date().toISOString();
-
-        usersSheet.getRange(i + 1, hashIdx + 1).setNumberFormat('@').setValue(nextHash);
-        if (updatedIdx >= 0) {
-          usersSheet.getRange(i + 1, updatedIdx + 1).setValue(nowIso);
-        }
-
-        const revSet = {};
-        revSet[targetUserId] = true;
-        revokeSessionsForUsers_(sysDb, revSet, sessionId);
-
-        const auditSheet = sysDb.getSheetByName('AuditLogs');
-        if (auditSheet) {
-          auditSheet.getRange(Math.max(auditSheet.getLastRow() + 1, 2), 1, 1, 8).setValues([[
-            'aud-' + Date.now(), targetUserId, String(values[i][roleIdx] || 'admin'),
-            'CHANGE_OWN_PASSWORD', 'user', targetUserId, 'Self-service password change', nowIso
-          ]]);
-        }
-        return { ok: true };
+        rows[i][cols.passwordHash] = hashCodePasswordPbkdf2_(String(newPassword || ''));
+        if (cols.updatedAt !== -1) rows[i][cols.updatedAt] = nowIso;
+        userRole = cols.role !== -1 ? serializeStr_(rows[i][cols.role]) || 'student' : 'student';
+        userStatus = cols.status !== -1 ? serializeStr_(rows[i][cols.status]) || 'active' : 'active';
+        found = true;
+        break;
       }
     }
-    return { ok: false, error: 'User not found' };
+
+    if (!found) return { ok: false, errorCode: 'USER_NOT_FOUND' };
+
+    replaceSheetData_(ss, 'Users', rows);
+    updateSingleUserRegistryEntry_(cleanUserId, userRole, userStatus);
+    revokeSessionsForUser_(ss, cleanUserId, nowIso, currentSessionId || '');
+    var resetMap = getForcePasswordResetMap_();
+    if (resetMap[cleanUserId]) {
+      delete resetMap[cleanUserId];
+      saveForcePasswordResetMap_(resetMap);
+    }
+
+    return { ok: true, updatedAt: nowIso };
   } finally {
     lock.releaseLock();
   }
 }
 
-function transferPrimaryOwnership(sessionId, targetUserId, currentPassword) {
-  const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
+/* ============================================================================
+ * Self-Contained PBKDF2-HMAC-SHA-256 Helpers (Java Byte[] Safe)
+ * ========================================================================== */
+
+function hexToBase64_(hex) {
+  var clean = String(hex || '').replace(/[^0-9a-fA-F]/g, '');
+  if (clean.length % 2 === 1) clean = '0' + clean;
+  var chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  var bytes = [];
+  for (var i = 0; i < clean.length; i += 2) {
+    bytes.push(parseInt(clean.substr(i, 2), 16));
+  }
+  var out = '';
+  for (var j = 0; j < bytes.length; j += 3) {
+    var b1 = bytes[j];
+    var b2 = j + 1 < bytes.length ? bytes[j + 1] : 0;
+    var b3 = j + 2 < bytes.length ? bytes[j + 2] : 0;
+    var triplet = (b1 << 16) | (b2 << 8) | b3;
+    out += chars.charAt((triplet >> 18) & 63);
+    out += chars.charAt((triplet >> 12) & 63);
+    out += j + 1 < bytes.length ? chars.charAt((triplet >> 6) & 63) : '=';
+    out += j + 2 < bytes.length ? chars.charAt(triplet & 63) : '=';
+  }
+  return out;
+}
+
+function bytesToHex_(bytes) {
+  var hex = [];
+  for (var i = 0; i < bytes.length; i++) {
+    var v = (bytes[i] < 0 ? bytes[i] + 256 : bytes[i]).toString(16);
+    hex.push(v.length === 1 ? '0' + v : v);
+  }
+  return hex.join('');
+}
+
+function generateSecureRandomHex_(numBytes) {
+  var seedStr = Utilities.getUuid() + ':' + Utilities.getUuid() + ':' + Date.now();
+  var digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, seedStr);
+  return bytesToHex_(digest).slice(0, numBytes * 2);
+}
+
+function computePbkdf2HmacSha256_(passwordStr, saltHex, iterations) {
+  var pwdBytes = Utilities.newBlob(String(passwordStr || '')).getBytes();
+  var saltCounterBytes = Utilities.base64Decode(hexToBase64_(saltHex + '00000001'));
+  var uBytes = Utilities.computeHmacSha256Signature(saltCounterBytes, pwdBytes);
+  var tArr = new Array(uBytes.length);
+  for (var k = 0; k < uBytes.length; k++) {
+    tArr[k] = uBytes[k];
+  }
+  for (var iter = 2; iter <= iterations; iter++) {
+    uBytes = Utilities.computeHmacSha256Signature(uBytes, pwdBytes);
+    for (var j = 0; j < uBytes.length; j++) {
+      tArr[j] = tArr[j] ^ uBytes[j];
+    }
+  }
+  return bytesToHex_(tArr);
+}
+
+function hashCodePasswordPbkdf2_(passwordStr) {
+  var saltHex = generateSecureRandomHex_(16);
+  var iterations = 600;
+  var hashHex = computePbkdf2HmacSha256_(passwordStr, saltHex, iterations);
+  return saltHex + '$' + iterations + '$' + hashHex;
+}
+
+function isCodePbkdf2Hash_(val) {
+  var parts = String(val || '').split('$');
+  if (parts.length !== 3) return false;
+  return /^[0-9a-fA-F]{16,}$/.test(parts[0]) && /^\d+$/.test(parts[1]) && /^[0-9a-fA-F]{64}$/.test(parts[2]);
+}
+
+function constantTimeEquals_(a, b) {
+  var sa = String(a || '');
+  var sb = String(b || '');
+  var diff = sa.length ^ sb.length;
+  var maxLen = Math.max(sa.length, sb.length);
+  for (var i = 0; i < maxLen; i++) {
+    var ca = i < sa.length ? sa.charCodeAt(i) : 0;
+    var cb = i < sb.length ? sb.charCodeAt(i) : 0;
+    diff |= ca ^ cb;
+  }
+  return diff === 0;
+}
+
+function verifyCodePasswordPbkdf2_(passwordStr, storedHash) {
+  if (!storedHash) return false;
+  if (!isCodePbkdf2Hash_(storedHash)) {
+    return constantTimeEquals_(passwordStr, storedHash);
+  }
+  var parts = storedHash.split('$');
+  var saltHex = parts[0];
+  var iterations = Number(parts[1]);
+  var expectedHex = parts[2];
+  var computedHex = computePbkdf2HmacSha256_(passwordStr, saltHex, iterations);
+  return constantTimeEquals_(computedHex, expectedHex);
+}
+
+
+function validateActiveSession_(ss, users, activeSessionId) {
+  if (!activeSessionId) return true;
+  var sessRows = readSheetValues_(ss, 'Sessions');
+  if (!sessRows.length) return true;
+  var nowIso = new Date().toISOString();
+  for (var i = sessRows.length - 1; i >= 0; i--) {
+    if (serializeStr_(sessRows[i][0]) === activeSessionId) {
+      var uid = serializeStr_(sessRows[i][1]);
+      var st = serializeStr_(sessRows[i][2]);
+      var exp = serializeStr_(sessRows[i][4]);
+      if (st !== 'active' || (exp && exp <= nowIso)) {
+        return false;
+      }
+      for (var u = 0; u < users.length; u++) {
+        if (users[u].id === uid) {
+          return users[u].status !== 'suspended' && users[u].status !== 'inactive';
+        }
+      }
+      return false;
+    }
+  }
+  return false;
+}
+
+function isStrongPasswordServer_(password) {
+  var p = String(password || '');
+  return p.length >= 8 && /[A-Za-z]/.test(p) && /\d/.test(p);
+}
+
+/**
+ * First-run Primary Admin Account Bootstrap (`u-primary`).
+ * Locks PRIMARY_BOOTSTRAP_LOCKED = 'true' and PRIMARY_ACCOUNT_ID = 'u-primary',
+ * and does NOT auto-login.
+ */
+function completePrimaryBootstrap(payload) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) {
+    return { ok: false, errorCode: 'LOCK_BUSY' };
+  }
+
   try {
-    const sessCheck = validateSession(sessionId);
-    if (!sessCheck.ok || !sessCheck.session) {
-      return { ok: false, error: 'Invalid or expired session' };
+    var props = PropertiesService.getScriptProperties();
+    if (props.getProperty('PRIMARY_BOOTSTRAP_LOCKED') === 'true' ||
+        props.getProperty('PRIMARY_ACCOUNT_ID')) {
+      return { ok: false, errorCode: 'ALREADY_BOOTSTRAPPED' };
     }
 
-    const sysDb = getSystemDatabase_();
-    const usersSheet = sysDb.getSheetByName('Users');
-    const values = usersSheet.getDataRange().getValues();
-    const headers = values[0].map(String);
-    const idIdx = headers.indexOf('id');
-    const hashIdx = headers.indexOf('passwordHash') >= 0 ? headers.indexOf('passwordHash') : headers.indexOf('password');
-    const primaryIdx = headers.indexOf('isPrimaryAccount');
-    const roleIdx = headers.indexOf('roleKey') >= 0 ? headers.indexOf('roleKey') : headers.indexOf('roleId');
-    const statusIdx = headers.indexOf('status');
-    const updatedIdx = headers.indexOf('updatedAt');
+    var ss = resolveSystemDatabase_();
+    if (!ss) return { ok: false, errorCode: 'DB_UNAVAILABLE' };
 
-    const actorId = String(sessCheck.session.userId || '');
-    let actorRow = -1;
-    let targetRow = -1;
+    // Verify and heal protected roles/statuses/settings before login
+    verifyAndHealIntegrityRegistries_(ss);
 
-    for (let i = 1; i < values.length; i++) {
-      const uid = String(values[i][idIdx] || '');
-      if (uid === actorId) actorRow = i;
-      if (uid === String(targetUserId || '')) targetRow = i;
+    var username = normLower_(payload && payload.username);
+    var email = normLower_(payload && payload.email);
+    var fullName = normText_(payload && payload.fullName);
+    var phone = normPhone_(payload && payload.phone);
+    var password = String((payload && payload.password) || '');
+
+    if (!username || !email || !fullName || !isStrongPasswordServer_(password)) {
+      return { ok: false, errorCode: 'WEAK_OR_INVALID_INPUT' };
     }
 
-    if (actorRow === -1 || targetRow === -1 || actorRow === targetRow) {
-      return { ok: false, error: 'Invalid transfer target' };
+    var cols = readUserHeadersMap_(ss);
+    var rows = readSheetValues_(ss, 'Users');
+    var keptRows = [];
+
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      var rid = cols.id !== -1 ? normId_(r[cols.id]) : '';
+      // Clean up blank rows or orphaned u-primary row
+      if (!rid || rid === 'u-primary') continue;
+      var uname = cols.username !== -1 ? normLower_(r[cols.username]) : '';
+      var uemail = cols.email !== -1 ? normLower_(r[cols.email]) : '';
+      if (uname === username) return { ok: false, errorCode: 'DUPLICATE_USERNAME' };
+      if (uemail === email) return { ok: false, errorCode: 'DUPLICATE_EMAIL' };
+      keptRows.push(r);
     }
 
-    const isActorPrimary = values[actorRow][primaryIdx] === true || values[actorRow][primaryIdx] === 'true';
-    if (!isActorPrimary) {
-      return { ok: false, error: 'Only primary account can transfer ownership' };
-    }
+    var nowIso = new Date().toISOString();
+    var passwordHash = hashCodePasswordPbkdf2_(password);
+    keptRows.unshift([
+      'u-primary',
+      username,
+      email,
+      phone,
+      passwordHash,
+      fullName,
+      'admin',
+      'active',
+      nowIso,
+      nowIso,
+    ]);
+    replaceSheetData_(ss, 'Users', keptRows);
 
-    if (!verifyPbkdf2Password_(String(currentPassword || ''), String(values[actorRow][hashIdx] || ''))) {
-      return { ok: false, error: 'Current password is incorrect' };
-    }
+    props.setProperty('PRIMARY_ACCOUNT_ID', 'u-primary');
+    props.setProperty('PRIMARY_BOOTSTRAP_LOCKED', 'true');
+    updateSingleUserRegistryEntry_('u-primary', 'admin', 'active');
 
-    const targetRole = String(values[targetRow][roleIdx] || '');
-    const targetStatus = String(values[targetRow][statusIdx] || '');
-    if (targetRole !== 'admin' || targetStatus !== 'active') {
-      return { ok: false, error: 'Target must be an active administrator' };
-    }
-
-    const nowIso = new Date().toISOString();
-    values[actorRow][primaryIdx] = false;
-    values[targetRow][primaryIdx] = true;
-    if (updatedIdx >= 0) {
-      values[actorRow][updatedIdx] = nowIso;
-      values[targetRow][updatedIdx] = nowIso;
-    }
-    usersSheet.getRange(2, 1, values.length - 1, headers.length).setValues(values.slice(1));
-
-    const auditSheet = sysDb.getSheetByName('AuditLogs');
-    if (auditSheet) {
-      auditSheet.getRange(Math.max(auditSheet.getLastRow() + 1, 2), 1, 1, 8).setValues([[
-        'aud-' + Date.now(), actorId, 'admin', 'TRANSFER_PRIMARY_OWNERSHIP',
-        'user', String(targetUserId), 'fromUserId=' + actorId + ' toUserId=' + targetUserId, nowIso
+    // Record in ActivityLogs via batch setValues
+    var logsSheet = ss.getSheetByName('ActivityLogs');
+    if (logsSheet) {
+      var nextLogRow = logsSheet.getLastRow() + 1;
+      logsSheet.getRange(nextLogRow, 1, 1, 7).setValues([[
+        'log-' + Date.now(),
+        'u-primary',
+        'primary_bootstrap_complete',
+        'auth',
+        'u-primary',
+        username,
+        nowIso,
       ]]);
     }
 
-    return { ok: true, users: getInitialData().users };
-  } finally {
-    lock.releaseLock();
-  }
-}
-
-function sha256Hex_(input) {
-  const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(input || ''));
-  return bytesToHex(digest);
-}
-
-function verifyPrimaryRecoveryToken(token) {
-  const rawToken = String(token || '').trim();
-  const sysDb = getSystemDatabase_();
-  const rl = checkRateLimit_('primary_recovery_verify', rawToken.slice(0, 16) || 'empty', 10, 900);
-  if (!rl.allowed) {
-    logSecurityAudit_(sysDb, 'anonymous', 'anonymous', 'PRIMARY_RECOVERY_RATE_LIMITED', 'auth', rawToken.slice(0, 8), 'Exceeded 10 recovery token checks in 15 minutes');
-    return { ok: false, reason: 'rate_limited' };
-  }
-  if (!rawToken) {
-    incrementRateLimit_(rl.cacheKey, rl.count, 900);
-    return { ok: false, reason: 'invalid_or_expired' };
-  }
-
-  const tokensSheet = sysDb.getSheetByName('AuthTokens');
-  if (!tokensSheet || tokensSheet.getLastRow() < 2) {
-    incrementRateLimit_(rl.cacheKey, rl.count, 900);
-    return { ok: false, reason: 'invalid_or_expired' };
-  }
-
-  const tokenHash = sha256Hex_(rawToken);
-  const values = tokensSheet.getDataRange().getValues();
-  const tHeaders = values[0].map(String);
-  const hashIdx = tHeaders.indexOf('tokenHash');
-  const uidIdx = tHeaders.indexOf('userId');
-  const purpIdx = tHeaders.indexOf('purpose');
-  const expIdx = tHeaders.indexOf('expiresAt');
-  const usedIdx = tHeaders.indexOf('usedAt');
-  const nowIso = new Date().toISOString();
-
-  for (let i = 1; i < values.length; i++) {
-    const rowHash = String(values[i][hashIdx] || '');
-    const purpose = purpIdx >= 0 ? String(values[i][purpIdx] || '') : '';
-    const usedAt = String(values[i][usedIdx] || '').trim();
-    const expiresAt = String(values[i][expIdx] || '').trim();
-    if (
-      purpose === 'primary_setup' &&
-      constantTimeEqual_(rowHash, tokenHash) &&
-      usedAt === '' &&
-      (!expiresAt || expiresAt >= nowIso)
-    ) {
-      const targetUserId = String(values[i][uidIdx] || '');
-      const users = sheetToSerializedObjects_(sysDb.getSheetByName('Users'));
-      const matched = users.find(function (u) { return String(u.id || '') === targetUserId; });
-      if (!matched) {
-        return { ok: false, reason: 'invalid_or_expired' };
-      }
-      return {
-        ok: true,
-        username: String(matched.username || ''),
-        fullName: String(matched.fullName || '')
-      };
-    }
-  }
-
-  incrementRateLimit_(rl.cacheKey, rl.count, 900);
-  return { ok: false, reason: 'invalid_or_expired' };
-}
-
-function completePrimaryRecoveryPassword(token, newPassword) {
-  const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
-  try {
-    const rawToken = String(token || '').trim();
-    const pwd = String(newPassword || '');
-    const sysDb = getSystemDatabase_();
-    const rl = checkRateLimit_('primary_recovery_submit', rawToken.slice(0, 16) || 'empty', 5, 900);
-    if (!rl.allowed) {
-      logSecurityAudit_(sysDb, 'anonymous', 'anonymous', 'PRIMARY_RECOVERY_RATE_LIMITED', 'auth', rawToken.slice(0, 8), 'Exceeded 5 recovery submissions in 15 minutes');
-      return { ok: false, reason: 'rate_limited', error: 'rate_limited' };
-    }
-    if (!rawToken) {
-      incrementRateLimit_(rl.cacheKey, rl.count, 900);
-      return { ok: false, reason: 'invalid_or_expired', error: 'Missing token' };
-    }
-    if (!validatePasswordStrength_(pwd)) {
-      return { ok: false, reason: 'weak_password', error: 'Password does not meet security policy' };
-    }
-
-    const tokensSheet = sysDb.getSheetByName('AuthTokens');
-    if (!tokensSheet || tokensSheet.getLastRow() < 2) {
-      incrementRateLimit_(rl.cacheKey, rl.count, 900);
-      return { ok: false, reason: 'invalid_or_expired', error: 'Invalid or expired token' };
-    }
-
-    const tokenHash = sha256Hex_(rawToken);
-    const values = tokensSheet.getDataRange().getValues();
-    const tHeaders = values[0].map(String);
-    const hashIdx = tHeaders.indexOf('tokenHash');
-    const uidIdx = tHeaders.indexOf('userId');
-    const purpIdx = tHeaders.indexOf('purpose');
-    const expIdx = tHeaders.indexOf('expiresAt');
-    const usedIdx = tHeaders.indexOf('usedAt');
-    const nowIso = new Date().toISOString();
-
-    let matchedRow = -1;
-    let targetUserId = '';
-    for (let i = 1; i < values.length; i++) {
-      const rowHash = String(values[i][hashIdx] || '');
-      const purpose = purpIdx >= 0 ? String(values[i][purpIdx] || '') : '';
-      const usedAt = String(values[i][usedIdx] || '').trim();
-      const expiresAt = String(values[i][expIdx] || '').trim();
-      if (
-        purpose === 'primary_setup' &&
-        constantTimeEqual_(rowHash, tokenHash) &&
-        usedAt === '' &&
-        (!expiresAt || expiresAt >= nowIso)
-      ) {
-        matchedRow = i;
-        targetUserId = String(values[i][uidIdx] || '');
-        break;
-      }
-    }
-
-    if (matchedRow === -1 || !targetUserId) {
-      incrementRateLimit_(rl.cacheKey, rl.count, 900);
-      return { ok: false, reason: 'invalid_or_expired', error: 'Invalid or expired token' };
-    }
-    clearRateLimit_('primary_recovery_submit', rawToken.slice(0, 16) || 'empty');
-    clearRateLimit_('primary_recovery_verify', rawToken.slice(0, 16) || 'empty');
-
-    const usersSheet = sysDb.getSheetByName('Users');
-    const uValues = usersSheet.getDataRange().getValues();
-    const uHeaders = uValues[0].map(String);
-    const uIdIdx = uHeaders.indexOf('id');
-    const uHashIdx = uHeaders.indexOf('passwordHash') >= 0 ? uHeaders.indexOf('passwordHash') : uHeaders.indexOf('password');
-    const uMustIdx = uHeaders.indexOf('mustSetPassword');
-    const uUpdIdx = uHeaders.indexOf('updatedAt');
-    const uRoleIdx = uHeaders.indexOf('roleKey') >= 0 ? uHeaders.indexOf('roleKey') : uHeaders.indexOf('roleId');
-
-    let userRow = -1;
-    let userRole = 'admin';
-    for (let i = 1; i < uValues.length; i++) {
-      if (String(uValues[i][uIdIdx] || '') === targetUserId) {
-        userRow = i;
-        userRole = String(uValues[i][uRoleIdx] || 'admin');
-        break;
-      }
-    }
-    if (userRow === -1) {
-      return { ok: false, reason: 'invalid_or_expired', error: 'User not found' };
-    }
-
-    const saltHex = generateSecureRandomHex(16);
-    const derivedHex = computePbkdf2HmacSha256(pwd, saltHex, 10000);
-    const nextHash = saltHex + '$10000$' + derivedHex;
-
-    usersSheet.getRange(userRow + 1, uHashIdx + 1).setNumberFormat('@').setValue(nextHash);
-    if (uMustIdx >= 0) usersSheet.getRange(userRow + 1, uMustIdx + 1).setValue(false);
-    if (uUpdIdx >= 0) usersSheet.getRange(userRow + 1, uUpdIdx + 1).setValue(nowIso);
-
-    tokensSheet.getRange(matchedRow + 1, usedIdx + 1).setNumberFormat('@').setValue(nowIso);
-
-    const revSet = {};
-    revSet[targetUserId] = true;
-    revokeSessionsForUsers_(sysDb, revSet, null);
-
-    logSecurityAudit_(
-      sysDb,
-      targetUserId,
-      userRole,
-      'PRIMARY_PASSWORD_RECOVERED',
-      'user',
-      targetUserId,
-      'Primary account password recovered via single-use recovery token'
-    );
-    bumpDataRevision_();
+    try {
+      CacheService.getScriptCache().removeAll(['setup_status', 'auth_bootstrap_state']);
+    } catch (e) {}
 
     return { ok: true };
   } finally {
@@ -2159,829 +2805,1247 @@ function completePrimaryRecoveryPassword(token, newPassword) {
   }
 }
 
-function getWebAppBaseUrl_() {
+/**
+ * Transfer Primary Ownership from current Primary Account to another active admin
+ * after current-password verification.
+ */
+function transferPrimaryOwnership(fromUserId, currentPassword, toUserId) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) {
+    return { ok: false, errorCode: 'LOCK_BUSY' };
+  }
+
   try {
-    return String(ScriptApp.getService().getUrl() || '');
+    var props = PropertiesService.getScriptProperties();
+    var activePrimaryId = props.getProperty('PRIMARY_ACCOUNT_ID') || '';
+    if (!activePrimaryId || activePrimaryId !== fromUserId) {
+      return { ok: false, errorCode: 'UNAUTHORIZED' };
+    }
+    if (!toUserId || toUserId === fromUserId) {
+      return { ok: false, errorCode: 'INVALID_TARGET' };
+    }
+
+    var ss = resolveSystemDatabase_();
+    if (!ss) return { ok: false, errorCode: 'DB_UNAVAILABLE' };
+
+    // Verify and heal protected roles/statuses/settings before login
+    verifyAndHealIntegrityRegistries_(ss);
+
+    var cols = readUserHeadersMap_(ss);
+    var rows = readSheetValues_(ss, 'Users');
+    var fromRow = null;
+    var toRow = null;
+
+    for (var i = 0; i < rows.length; i++) {
+      var rid = cols.id !== -1 ? serializeStr_(rows[i][cols.id]) : '';
+      if (rid === fromUserId) fromRow = rows[i];
+      if (rid === toUserId) toRow = rows[i];
+    }
+
+    if (!fromRow || !toRow) {
+      return { ok: false, errorCode: 'USER_NOT_FOUND' };
+    }
+    if (serializeStr_(toRow[cols.role]) !== 'admin' || serializeStr_(toRow[cols.status]) !== 'active') {
+      return { ok: false, errorCode: 'TARGET_NOT_ACTIVE_ADMIN' };
+    }
+
+    var storedHash = serializeStr_(fromRow[cols.passwordHash]);
+    if (!verifyCodePasswordPbkdf2_(String(currentPassword || ''), storedHash)) {
+      return { ok: false, errorCode: 'WRONG_CURRENT_PASSWORD' };
+    }
+
+    var nowIso = new Date().toISOString();
+    props.setProperty('PRIMARY_ACCOUNT_ID', toUserId);
+    props.setProperty('PRIMARY_BOOTSTRAP_LOCKED', 'true');
+
+    revokeSessionsForUser_(ss, fromUserId, nowIso);
+    revokeSessionsForUser_(ss, toUserId, nowIso);
+
+    var logsSheet = ss.getSheetByName('ActivityLogs');
+    if (logsSheet) {
+      var nextLogRow = logsSheet.getLastRow() + 1;
+      logsSheet.getRange(nextLogRow, 1, 1, 7).setValues([[
+        'log-' + Date.now(),
+        fromUserId,
+        'transfer_primary_ownership',
+        'settings',
+        toUserId,
+        fromUserId + ' -> ' + toUserId,
+        nowIso,
+      ]]);
+    }
+
+    return { ok: true, newPrimaryAccountId: toUserId, transferredAt: nowIso };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+
+/* ============================================================================
+ * ScriptProperties-Safe Integrity Registries & Self-Healing Invariants
+ * ========================================================================== */
+
+function readUserRoleStatusRegistry_() {
+  var props = PropertiesService.getScriptProperties();
+  try {
+    var chunkCountStr = props.getProperty('USER_ROLE_STATUS_REGISTRY_CHUNKS');
+    if (chunkCountStr) {
+      var cnt = Number(chunkCountStr);
+      var raw = '';
+      for (var c = 0; c < cnt; c++) {
+        raw += props.getProperty('USER_ROLE_STATUS_REGISTRY_' + c) || '';
+      }
+      return raw ? JSON.parse(raw) : {};
+    }
+    var single = props.getProperty('USER_ROLE_STATUS_REGISTRY');
+    return single ? JSON.parse(single) : {};
   } catch (e) {
-    return '';
+    return {};
   }
 }
 
-function issueAccountActivationToken(sessionId, targetUserId) {
-  const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
-  try {
-    const sessCheck = validateSession(sessionId);
-    if (!sessCheck.ok || !sessCheck.session) {
-      return { ok: false, error: 'Invalid or expired session' };
-    }
-
-    const sysDb = getSystemDatabase_();
-    const rbac = getRolePermissionsCached_(sysDb);
-    const actorRole = String(sessCheck.session.roleKey || sessCheck.session.role || '');
-    if (!(rbac[actorRole] && rbac[actorRole].manage_all)) {
-      return { ok: false, error: 'Insufficient permissions' };
-    }
-
-    const users = sheetToSerializedObjects_(sysDb.getSheetByName('Users'));
-    const targetUser = users.find(function (u) { return String(u.id || '') === String(targetUserId || ''); });
-    if (!targetUser) {
-      return { ok: false, error: 'User not found' };
-    }
-
-    const rawToken = generateSecureRandomHex(24);
-    const tokenHash = sha256Hex_(rawToken);
-    const now = new Date();
-    const nowIso = now.toISOString();
-    const expiresIso = new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString();
-
-    const tokensSheet = sysDb.getSheetByName('AuthTokens');
-    if (tokensSheet) {
-      const tHeaders = tokensSheet.getRange(1, 1, 1, tokensSheet.getLastColumn()).getValues()[0].map(String);
-      const row = new Array(tHeaders.length).fill('');
-      const setT = function (name, val) {
-        const idx = tHeaders.indexOf(name);
-        if (idx !== -1) row[idx] = val;
-      };
-      setT('id', 'tok-' + Date.now() + '-' + Math.floor(Math.random() * 1000));
-      setT('tokenHash', tokenHash);
-      setT('userId', String(targetUser.id));
-      setT('purpose', 'activation');
-      setT('expiresAt', expiresIso);
-      setT('usedAt', '');
-      setT('createdBy', String(sessCheck.session.userId || ''));
-      setT('createdAt', nowIso);
-      const targetRow = Math.max(tokensSheet.getLastRow() + 1, 2);
-      tokensSheet.getRange(targetRow, 1, 1, tHeaders.length).setValues([row]);
-    }
-
-    const actionUrl = getWebAppBaseUrl_() + '#/admin/auth-token?token=' + encodeURIComponent(rawToken);
-    const mailRes = sendAuthEmailNotification_(
-      String(targetUser.email || ''),
-      'auth_activation',
-      {
-        userId: String(targetUser.id),
-        username: String(targetUser.username || ''),
-        fullName: String(targetUser.fullName || ''),
-        actionUrl: actionUrl
-      },
-      { id: String(sessCheck.session.userId || ''), role: actorRole }
-    );
-
-    try {
-      const props = PropertiesService.getScriptProperties();
-      const rev = Number(props.getProperty('DATA_REVISION') || '0') + 1;
-      props.setProperty('DATA_REVISION', String(rev));
-    } catch (e) {}
-
-    const auditSheet = sysDb.getSheetByName('AuditLogs');
-    if (auditSheet) {
-      auditSheet.getRange(Math.max(auditSheet.getLastRow() + 1, 2), 1, 1, 8).setValues([[
-        'aud-' + Date.now(), String(sessCheck.session.userId || ''), actorRole,
-        'AUTH_TOKEN_ISSUED', 'user', String(targetUser.id),
-        'Issued single-use activation link (emailSent=' + Boolean(mailRes.ok) + ')', nowIso
-      ]]);
-    }
-
-    return {
-      ok: true,
-      emailSent: Boolean(mailRes.ok),
-      fallbackUrl: actionUrl,
-      reason: mailRes.reason || ''
-    };
-  } finally {
-    lock.releaseLock();
+function writeUserRoleStatusRegistry_(registry) {
+  var props = PropertiesService.getScriptProperties();
+  var serialized = JSON.stringify(registry || {});
+  props.deleteProperty('USER_ROLE_STATUS_REGISTRY');
+  var oldChunks = Number(props.getProperty('USER_ROLE_STATUS_REGISTRY_CHUNKS') || 0);
+  for (var k = 0; k < oldChunks; k++) {
+    props.deleteProperty('USER_ROLE_STATUS_REGISTRY_' + k);
   }
-}
+  props.deleteProperty('USER_ROLE_STATUS_REGISTRY_CHUNKS');
 
-function requestPasswordReset(identifier) {
-  const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
-  try {
-    const normalized = String(identifier || '').trim().toLowerCase();
-    if (!normalized) {
-      return { ok: true };
-    }
-
-    const sysDb = getSystemDatabase_();
-    const rl = checkRateLimit_('pwd_reset', normalized, 5, 900);
-    if (!rl.allowed) {
-      logSecurityAudit_(sysDb, 'anonymous', 'anonymous', 'PASSWORD_RESET_RATE_LIMITED', 'auth', normalized, 'Exceeded 5 password reset requests in 15 minutes');
-      return { ok: false, reason: 'rate_limited' };
-    }
-    incrementRateLimit_(rl.cacheKey, rl.count, 900);
-
-    const users = sheetToSerializedObjects_(sysDb.getSheetByName('Users'));
-    const matched = users.find(function (u) {
-      return (
-        String(u.username || '').trim().toLowerCase() === normalized ||
-        String(u.email || '').trim().toLowerCase() === normalized
-      ) && String(u.status || '') === 'active';
-    });
-
-    // Anti-enumeration: always return { ok: true }
-    if (!matched) {
-      return { ok: true };
-    }
-
-    const rawToken = generateSecureRandomHex(24);
-    const tokenHash = sha256Hex_(rawToken);
-    const now = new Date();
-    const nowIso = now.toISOString();
-    const expiresIso = new Date(now.getTime() + 60 * 60 * 1000).toISOString();
-
-    const tokensSheet = sysDb.getSheetByName('AuthTokens');
-    if (tokensSheet) {
-      const tHeaders = tokensSheet.getRange(1, 1, 1, tokensSheet.getLastColumn()).getValues()[0].map(String);
-      const row = new Array(tHeaders.length).fill('');
-      const setT = function (name, val) {
-        const idx = tHeaders.indexOf(name);
-        if (idx !== -1) row[idx] = val;
-      };
-      setT('id', 'tok-' + Date.now() + '-' + Math.floor(Math.random() * 1000));
-      setT('tokenHash', tokenHash);
-      setT('userId', String(matched.id));
-      setT('purpose', 'password_reset');
-      setT('expiresAt', expiresIso);
-      setT('usedAt', '');
-      setT('createdBy', 'self_service');
-      setT('createdAt', nowIso);
-      const targetRow = Math.max(tokensSheet.getLastRow() + 1, 2);
-      tokensSheet.getRange(targetRow, 1, 1, tHeaders.length).setValues([row]);
-    }
-
-    const actionUrl = getWebAppBaseUrl_() + '#/admin/auth-token?token=' + encodeURIComponent(rawToken);
-    sendAuthEmailNotification_(
-      String(matched.email || ''),
-      'password_reset',
-      {
-        userId: String(matched.id),
-        username: String(matched.username || ''),
-        fullName: String(matched.fullName || ''),
-        actionUrl: actionUrl
-      },
-      { id: String(matched.id), role: String(matched.roleKey || matched.role || '') }
-    );
-
-    // Notify all active admins via In-App Notifications + LINE Bot API
-    const notifSheet = sysDb.getSheetByName('Notifications');
-    if (notifSheet) {
-      const admins = users.filter(function (u) {
-        return String(u.roleKey || u.role || '') === 'admin' && String(u.status || '') === 'active';
-      });
-      const nRows = admins.map(function (adm, idx) {
-        return [
-          'ntf-pwd-' + Date.now() + '-' + idx,
-          'officer',
-          String(adm.id),
-          '',
-          'system',
-          'คำขอกู้คืนรหัสผ่านเจ้าหน้าที่',
-          'บัญชี ' + String(matched.fullName || matched.username) + ' ได้ส่งคำขอกู้คืนรหัสผ่าน',
-          false,
-          nowIso
-        ];
-      });
-      if (nRows.length > 0) {
-        const startRow = Math.max(notifSheet.getLastRow() + 1, 2);
-        notifSheet.getRange(startRow, 1, nRows.length, 9).setValues(nRows);
-      }
-    }
-
-    sendAuthLineNotification_(
-      '',
-      'password_reset',
-      {
-        userId: String(matched.id),
-        username: String(matched.username || ''),
-        fullName: String(matched.fullName || ''),
-        actionUrl: ''
-      },
-      { id: String(matched.id), role: String(matched.roleKey || matched.role || '') }
-    );
-
-    try {
-      const props = PropertiesService.getScriptProperties();
-      const rev = Number(props.getProperty('DATA_REVISION') || '0') + 1;
-      props.setProperty('DATA_REVISION', String(rev));
-    } catch (e) {}
-
-    const auditSheet = sysDb.getSheetByName('AuditLogs');
-    if (auditSheet) {
-      auditSheet.getRange(Math.max(auditSheet.getLastRow() + 1, 2), 1, 1, 8).setValues([[
-        'aud-' + Date.now(), String(matched.id), String(matched.roleKey || matched.role || ''),
-        'PASSWORD_RESET_REQUESTED', 'user', String(matched.id),
-        'Password reset token requested', nowIso
-      ]]);
-    }
-
-    return { ok: true };
-  } finally {
-    lock.releaseLock();
-  }
-}
-
-function completeAuthTokenAction(token, newPassword) {
-  const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
-  try {
-    const rawToken = String(token || '').trim();
-    const pwd = String(newPassword || '');
-    const sysDb = getSystemDatabase_();
-    const rl = checkRateLimit_('auth_token', rawToken.slice(0, 16) || 'empty', 5, 900);
-    if (!rl.allowed) {
-      logSecurityAudit_(sysDb, 'anonymous', 'anonymous', 'AUTH_TOKEN_RATE_LIMITED', 'auth', rawToken.slice(0, 8), 'Exceeded 5 token redemption attempts in 15 minutes');
-      return { ok: false, reason: 'rate_limited', error: 'rate_limited' };
-    }
-    if (!rawToken) {
-      incrementRateLimit_(rl.cacheKey, rl.count, 900);
-      return { ok: false, error: 'Missing token' };
-    }
-    if (!validatePasswordStrength_(pwd)) {
-      return { ok: false, error: 'Password does not meet security policy' };
-    }
-
-    const tokensSheet = sysDb.getSheetByName('AuthTokens');
-    if (!tokensSheet || tokensSheet.getLastRow() < 2) {
-      incrementRateLimit_(rl.cacheKey, rl.count, 900);
-      return { ok: false, error: 'Invalid or expired token' };
-    }
-
-    const tokenHash = sha256Hex_(rawToken);
-    const values = tokensSheet.getDataRange().getValues();
-    const tHeaders = values[0].map(String);
-    const hashIdx = tHeaders.indexOf('tokenHash');
-    const uidIdx = tHeaders.indexOf('userId');
-    const expIdx = tHeaders.indexOf('expiresAt');
-    const usedIdx = tHeaders.indexOf('usedAt');
-    const nowIso = new Date().toISOString();
-
-    let matchedRow = -1;
-    let targetUserId = '';
-    for (let i = 1; i < values.length; i++) {
-      const rowHash = String(values[i][hashIdx] || '');
-      const usedAt = String(values[i][usedIdx] || '').trim();
-      const expiresAt = String(values[i][expIdx] || '').trim();
-      if (constantTimeEqual_(rowHash, tokenHash) && usedAt === '' && (!expiresAt || expiresAt >= nowIso)) {
-        matchedRow = i;
-        targetUserId = String(values[i][uidIdx] || '');
-        break;
-      }
-    }
-
-    if (matchedRow === -1 || !targetUserId) {
-      incrementRateLimit_(rl.cacheKey, rl.count, 900);
-      return { ok: false, error: 'Invalid or expired token' };
-    }
-    clearRateLimit_('auth_token', rawToken.slice(0, 16) || 'empty');
-
-    const usersSheet = sysDb.getSheetByName('Users');
-    const uValues = usersSheet.getDataRange().getValues();
-    const uHeaders = uValues[0].map(String);
-    const uIdIdx = uHeaders.indexOf('id');
-    const uHashIdx = uHeaders.indexOf('passwordHash') >= 0 ? uHeaders.indexOf('passwordHash') : uHeaders.indexOf('password');
-    const uMustIdx = uHeaders.indexOf('mustSetPassword');
-    const uUpdIdx = uHeaders.indexOf('updatedAt');
-    const uRoleIdx = uHeaders.indexOf('roleKey') >= 0 ? uHeaders.indexOf('roleKey') : uHeaders.indexOf('roleId');
-
-    let userRow = -1;
-    let userRole = 'assigned_officer';
-    for (let i = 1; i < uValues.length; i++) {
-      if (String(uValues[i][uIdIdx] || '') === targetUserId) {
-        userRow = i;
-        userRole = String(uValues[i][uRoleIdx] || 'assigned_officer');
-        break;
-      }
-    }
-    if (userRow === -1) {
-      return { ok: false, error: 'User not found' };
-    }
-
-    const saltHex = generateSecureRandomHex(16);
-    const derivedHex = computePbkdf2HmacSha256(pwd, saltHex, 10000);
-    const nextHash = saltHex + '$10000$' + derivedHex;
-
-    usersSheet.getRange(userRow + 1, uHashIdx + 1).setNumberFormat('@').setValue(nextHash);
-    if (uMustIdx >= 0) usersSheet.getRange(userRow + 1, uMustIdx + 1).setValue(false);
-    if (uUpdIdx >= 0) usersSheet.getRange(userRow + 1, uUpdIdx + 1).setValue(nowIso);
-
-    tokensSheet.getRange(matchedRow + 1, usedIdx + 1).setNumberFormat('@').setValue(nowIso);
-
-    const revSet = {};
-    revSet[targetUserId] = true;
-    revokeSessionsForUsers_(sysDb, revSet, null);
-
-    const auditSheet = sysDb.getSheetByName('AuditLogs');
-    if (auditSheet) {
-      auditSheet.getRange(Math.max(auditSheet.getLastRow() + 1, 2), 1, 1, 8).setValues([[
-        'aud-' + Date.now(), targetUserId, userRole, 'AUTH_TOKEN_CONSUMED',
-        'user', targetUserId, 'Password set via single-use auth token', nowIso
-      ]]);
-    }
-
-    return { ok: true };
-  } finally {
-    lock.releaseLock();
-  }
-}
-
-function verifyBackupAdminAuth_(sessionId) {
-  const sessCheck = validateSession(sessionId);
-  if (!sessCheck || !sessCheck.ok || !sessCheck.session) {
-    return { ok: false, error: 'Unauthorized' };
-  }
-  const sysDb = getSystemDatabase_();
-  const users = sheetToSerializedObjects_(sysDb.getSheetByName('Users'));
-  const actor = users.find(function (u) {
-    return String(u.id || '') === String(sessCheck.session.userId || '') && String(u.status || '') === 'active';
-  });
-  if (!actor) return { ok: false, error: 'Unauthorized' };
-  const roleKey = String(actor.roleKey || actor.roleId || actor.role || '');
-  const rbac = getRolePermissionsCached_(sysDb);
-  const perms = rbac[roleKey] || {};
-  if (roleKey !== 'admin' && !perms.manage_system && !perms.manage_all) {
-    return { ok: false, error: 'Forbidden' };
-  }
-  return { ok: true, actor: actor, roleKey: roleKey, sysDb: sysDb };
-}
-
-function getOrCreateBackupsFolder_() {
-  const props = PropertiesService.getScriptProperties();
-  const savedId = props.getProperty('BACKUPS_FOLDER_ID');
-  if (savedId) {
-    try {
-      const f = DriveApp.getFolderById(savedId);
-      if (!f.isTrashed()) return f;
-    } catch (e) {}
-  }
-  const rootId = props.getProperty('ROOT_FOLDER_ID');
-  let parent = DriveApp.getRootFolder();
-  if (rootId) {
-    try {
-      const rf = DriveApp.getFolderById(rootId);
-      if (!rf.isTrashed()) parent = rf;
-    } catch (e) {}
-  }
-  const iter = parent.getFoldersByName('Backups');
-  const folder = iter.hasNext() ? iter.next() : parent.createFolder('Backups');
-  props.setProperty('BACKUPS_FOLDER_ID', folder.getId());
-  return folder;
-}
-
-function pruneExpiredBackups_(backupsRoot, keepCount, currentSnapshotId) {
-  const limit = Math.max(1, Number(keepCount || 5));
-  const folders = [];
-  const iter = backupsRoot.getFolders();
-  while (iter.hasNext()) {
-    const f = iter.next();
-    if (!f.isTrashed()) {
-      folders.push({ folder: f, id: f.getId(), name: f.getName(), created: f.getDateCreated().getTime() });
-    }
-  }
-  folders.sort(function (a, b) { return b.created - a.created; });
-  for (let i = limit; i < folders.length; i++) {
-    if (folders[i].id !== currentSnapshotId) {
-      try { folders[i].folder.setTrashed(true); } catch (e) {}
-    }
-  }
-}
-
-function upsertManifestFile_(snapshotFolder, manifestObj) {
-  const content = JSON.stringify(manifestObj, null, 2);
-  const existing = snapshotFolder.getFilesByName('manifest.json');
-  if (existing.hasNext()) {
-    existing.next().setContent(content);
+  if (serialized.length <= 8000) {
+    props.setProperty('USER_ROLE_STATUS_REGISTRY', serialized);
   } else {
-    snapshotFolder.createFile('manifest.json', content, MimeType.PLAIN_TEXT);
+    var chunkSize = 8000;
+    var chunks = Math.ceil(serialized.length / chunkSize);
+    props.setProperty('USER_ROLE_STATUS_REGISTRY_CHUNKS', String(chunks));
+    for (var ch = 0; ch < chunks; ch++) {
+      props.setProperty('USER_ROLE_STATUS_REGISTRY_' + ch, serialized.slice(ch * chunkSize, (ch + 1) * chunkSize));
+    }
   }
 }
 
-function startFullSystemBackup(sessionId, retentionCount) {
-  const auth = verifyBackupAdminAuth_(sessionId);
-  if (!auth.ok) return { ok: false, error: auth.error };
-
-  const lock = LockService.getScriptLock();
-  lock.waitLock(25000);
-  try {
-    const sysDb = auth.sysDb;
-    const props = PropertiesService.getScriptProperties();
-    const backupsRoot = getOrCreateBackupsFolder_();
-    const now = new Date();
-    const nowIso = now.toISOString();
-    const folderTs = nowIso.replace(/[:.]/g, '-');
-    const snapshotFolder = backupsRoot.createFolder(folderTs);
-    const backupId = 'bkp-' + Utilities.getUuid();
-
-    DriveApp.getFileById(sysDb.getId()).makeCopy('System Database - ' + folderTs, snapshotFolder);
-    const repId = props.getProperty('REPORTING_DATABASE_ID');
-    if (repId) {
-      try {
-        DriveApp.getFileById(repId).makeCopy('Reporting Database - ' + folderTs, snapshotFolder);
-      } catch (e) {}
+function saveUserRoleStatusRegistry_(users) {
+  var registry = {};
+  for (var i = 0; i < users.length; i++) {
+    var u = users[i];
+    if (u && u.id) {
+      registry[u.id] = (u.role || 'student') + '|' + (u.status || 'active');
     }
-
-    const entitySheets = [
-      'Settings', 'Departments', 'Categories', 'RolePermissions', 'Users', 'UserProfiles',
-      'FileMetadata', 'Complaints', 'ComplaintHistories', 'EntityAttachments',
-      'News', 'Faqs', 'SatisfactionRatings', 'Notifications', 'AuditLogs'
-    ];
-    const entityRowCounts = {};
-    entitySheets.forEach(function (name) {
-      const sh = sysDb.getSheetByName(name);
-      entityRowCounts[name] = sh ? Math.max(0, sh.getLastRow() - 1) : 0;
-    });
-
-    const allFiles = sheetToSerializedObjects_(sysDb.getSheetByName('FileMetadata'));
-    const activeFiles = allFiles.filter(function (f) {
-      return String(f.status || 'active') !== 'deleted' && Boolean(f.driveFileId);
-    });
-    const fileMappings = activeFiles.map(function (f) {
-      return {
-        id: String(f.id || ''),
-        driveFileId: String(f.driveFileId || ''),
-        fileName: String(f.fileName || ''),
-        folderPath: String(f.storagePath || f.folderPath || ''),
-        checksum: String(f.checksum || ''),
-        mimeType: String(f.mimeType || ''),
-        sizeBytes: Number(f.sizeBytes || 0)
-      };
-    });
-
-    const storageSubfolder = activeFiles.length > 0 ? snapshotFolder.createFolder('Storage') : null;
-    const manifest = {
-      backupId: backupId,
-      schemaVersion: '3NF-v1',
-      backupTimestamp: nowIso,
-      createdBy: String(auth.actor.id || ''),
-      backupStatus: activeFiles.length === 0 ? 'verified' : 'in_progress',
-      entityRowCounts: entityRowCounts,
-      fileCount: fileMappings.length,
-      fileMetadataMappings: fileMappings
-    };
-    upsertManifestFile_(snapshotFolder, manifest);
-
-    const jobState = {
-      backupId: backupId,
-      snapshotFolderId: snapshotFolder.getId(),
-      snapshotUrl: snapshotFolder.getUrl(),
-      storageSubfolderId: storageSubfolder ? storageSubfolder.getId() : '',
-      files: fileMappings,
-      totalCount: fileMappings.length,
-      copiedCount: 0,
-      failedCount: 0,
-      retentionCount: Math.max(1, Number(retentionCount || 5)),
-      actorId: String(auth.actor.id || ''),
-      actorRole: auth.roleKey,
-      manifest: manifest
-    };
-
-    if (fileMappings.length === 0) {
-      pruneExpiredBackups_(backupsRoot, jobState.retentionCount, snapshotFolder.getId());
-      logSecurityAudit_(sysDb, jobState.actorId, jobState.actorRole, 'SYSTEM_BACKUP_CREATED', 'backup', snapshotFolder.getId(), 'Verified snapshot (0 active files)');
-      return {
-        ok: true,
-        status: 'verified',
-        backupId: backupId,
-        snapshotFolderId: snapshotFolder.getId(),
-        snapshotUrl: snapshotFolder.getUrl(),
-        copiedCount: 0,
-        totalCount: 0,
-        failedCount: 0,
-        cursor: 0
-      };
-    }
-
-    CacheService.getScriptCache().put('backup_job_' + backupId, JSON.stringify(jobState), 1800);
-    return continueBackup(sessionId, backupId, 0);
-  } finally {
-    lock.releaseLock();
   }
+  writeUserRoleStatusRegistry_(registry);
 }
 
-function continueBackup(sessionId, backupId, cursor) {
-  const auth = verifyBackupAdminAuth_(sessionId);
-  if (!auth.ok) return { ok: false, error: auth.error };
+function updateSingleUserRegistryEntry_(userId, role, status) {
+  var registry = readUserRoleStatusRegistry_();
+  registry[userId] = (role || 'student') + '|' + (status || 'active');
+  writeUserRoleStatusRegistry_(registry);
+}
 
-  const cache = CacheService.getScriptCache();
-  const raw = cache.get('backup_job_' + String(backupId || ''));
-  if (!raw) return { ok: false, error: 'Backup job expired or not found' };
+function saveSettingsIntegrityRegistry_(settings) {
+  if (!settings || typeof settings !== 'object') return;
+  PropertiesService.getScriptProperties().setProperty(
+    'SETTINGS_INTEGRITY_REGISTRY',
+    JSON.stringify(settings)
+  );
+}
 
-  const job = JSON.parse(raw);
-  const startMs = Date.now();
-  const storageSubfolder = job.storageSubfolderId ? DriveApp.getFolderById(job.storageSubfolderId) : null;
-  let idx = Math.max(0, Number(cursor || 0));
-  let batchProcessed = 0;
+function verifyAndHealIntegrityRegistries_(ss) {
+  var props = PropertiesService.getScriptProperties();
+  var primaryId = props.getProperty('PRIMARY_ACCOUNT_ID') || '';
+  var userReg = readUserRoleStatusRegistry_();
+  var hasUserReg = Object.keys(userReg).length > 0;
 
-  while (idx < job.totalCount && batchProcessed < 15 && (Date.now() - startMs) < 35000) {
-    const item = job.files[idx];
+  // 1) Check Users role & status against compact registry + PRIMARY_ACCOUNT_ID
+  var usersSheet = ss.getSheetByName('Users');
+  if (usersSheet && usersSheet.getLastRow() >= 2 && (hasUserReg || primaryId)) {
+    var cols = readUserHeadersMap_(ss);
+    var uLastRow = usersSheet.getLastRow();
+    var uLastCol = usersSheet.getLastColumn();
+    var uValues = usersSheet.getRange(2, 1, uLastRow - 1, uLastCol).getValues();
+    var uHealed = false;
+    var nowIso = new Date().toISOString();
+
+    for (var r = 0; r < uValues.length; r++) {
+      var uid = cols.id !== -1 ? serializeStr_(uValues[r][cols.id]) : '';
+      if (!uid) continue;
+
+      var expectedPair = userReg[uid];
+      var expectedRole = null;
+      var expectedStatus = null;
+      if (expectedPair) {
+        var parts = String(expectedPair).split('|');
+        expectedRole = parts[0] || null;
+        expectedStatus = parts[1] || null;
+      }
+      if (primaryId && uid === primaryId) {
+        expectedRole = 'admin';
+        expectedStatus = 'active';
+      }
+
+      if (expectedRole && cols.role !== -1 && serializeStr_(uValues[r][cols.role]) !== expectedRole) {
+        uValues[r][cols.role] = expectedRole;
+        if (cols.updatedAt !== -1) uValues[r][cols.updatedAt] = nowIso;
+        uHealed = true;
+      }
+      if (expectedStatus && cols.status !== -1 && serializeStr_(uValues[r][cols.status]) !== expectedStatus) {
+        uValues[r][cols.status] = expectedStatus;
+        if (cols.updatedAt !== -1) uValues[r][cols.updatedAt] = nowIso;
+        uHealed = true;
+      }
+    }
+
+    if (uHealed) {
+      var lock = LockService.getScriptLock();
+      if (lock.tryLock(10000)) {
+        try {
+          usersSheet.getRange(2, 1, uLastRow - 1, uLastCol).setValues(uValues);
+        } finally {
+          lock.releaseLock();
+        }
+      }
+    }
+  }
+
+  // 2) Check critical Settings against SETTINGS_INTEGRITY_REGISTRY
+  var settingsRegRaw = props.getProperty('SETTINGS_INTEGRITY_REGISTRY');
+  if (settingsRegRaw && settingsRegRaw !== '{}') {
     try {
-      const srcFile = DriveApp.getFileById(item.driveFileId);
-      if (!srcFile.isTrashed() && storageSubfolder) {
-        srcFile.makeCopy(item.fileName || (item.id + '.bin'), storageSubfolder);
-        job.copiedCount += 1;
-      } else {
-        job.failedCount += 1;
+      var expectedSettings = JSON.parse(settingsRegRaw);
+      var currentSettings = readSettingsFromSheet_(ss);
+      if (currentSettings) {
+        var sKeys = Object.keys(expectedSettings);
+        var sMismatch = false;
+        for (var k = 0; k < sKeys.length; k++) {
+          var key = sKeys[k];
+          if (JSON.stringify(currentSettings[key]) !== JSON.stringify(expectedSettings[key])) {
+            sMismatch = true;
+            break;
+          }
+        }
+        if (sMismatch) {
+          var sLock = LockService.getScriptLock();
+          if (sLock.tryLock(10000)) {
+            try {
+              replaceSheetData_(ss, 'Settings', mapSettingsToRows_(expectedSettings, new Date().toISOString()));
+              invalidateReferenceCache_('ref_settings');
+            } finally {
+              sLock.releaseLock();
+            }
+          }
+        }
       }
     } catch (e) {
-      job.failedCount += 1;
+      // Ignore malformed JSON
     }
-    idx += 1;
-    batchProcessed += 1;
+  }
+}
+
+/**
+ * Deterministic derived-field invariant check & self-healing for Exams.totalPoints
+ * and Submissions (totalScore, percentage, passed). Zero writes when clean.
+ */
+function verifyAndHealTransactionalInvariants_(ss) {
+  var questionsSheet = ss.getSheetByName('Questions');
+  var examsSheet = ss.getSheetByName('Exams');
+  var subsSheet = ss.getSheetByName('Submissions');
+  if (!questionsSheet || !examsSheet || !subsSheet) return;
+
+  // Build Question points map using dynamic header lookups
+  var qLastRow = questionsSheet.getLastRow();
+  var qPointsMap = {};
+  if (qLastRow >= 2) {
+    var qHeaders = questionsSheet.getRange(1, 1, 1, questionsSheet.getLastColumn()).getValues()[0].map(function (h) { return String(h || '').trim(); });
+    var qIdIdx = qHeaders.indexOf('id');
+    var qPtsIdx = qHeaders.indexOf('points');
+    if (qIdIdx !== -1 && qPtsIdx !== -1) {
+      var qVals = questionsSheet.getRange(2, 1, qLastRow - 1, qHeaders.length).getValues();
+      for (var q = 0; q < qVals.length; q++) {
+        qPointsMap[serializeStr_(qVals[q][qIdIdx])] = Number(qVals[q][qPtsIdx] || 0);
+      }
+    }
   }
 
-  if (idx >= job.totalCount) {
-    const finalStatus = job.failedCount === 0 ? 'verified' : 'partial';
-    const snapshotFolder = DriveApp.getFolderById(job.snapshotFolderId);
-    job.manifest.backupStatus = finalStatus;
-    job.manifest.verifiedAt = new Date().toISOString();
-    job.manifest.copiedCount = job.copiedCount;
-    job.manifest.failedCount = job.failedCount;
-    upsertManifestFile_(snapshotFolder, job.manifest);
+  // 1) Heal Exams.totalPoints if tampered externally
+  var eLastRow = examsSheet.getLastRow();
+  var examPassingMap = {};
+  if (eLastRow >= 2) {
+    var eHeaders = examsSheet.getRange(1, 1, 1, examsSheet.getLastColumn()).getValues()[0].map(function (h) { return String(h || '').trim(); });
+    var eIdIdx = eHeaders.indexOf('id');
+    var eQIdsIdx = eHeaders.indexOf('questionIdsJson');
+    var eTotalIdx = eHeaders.indexOf('totalPoints');
+    var ePassIdx = eHeaders.indexOf('passingPercentage');
+    var eUpdIdx = eHeaders.indexOf('updatedAt');
 
-    const backupsRoot = getOrCreateBackupsFolder_();
-    pruneExpiredBackups_(backupsRoot, job.retentionCount, job.snapshotFolderId);
-    cache.remove('backup_job_' + String(backupId || ''));
+    if (eIdIdx !== -1 && eQIdsIdx !== -1 && eTotalIdx !== -1) {
+      var eVals = examsSheet.getRange(2, 1, eLastRow - 1, eHeaders.length).getValues();
+      var eHealed = false;
+      var nowIso = new Date().toISOString();
 
-    logSecurityAudit_(
-      auth.sysDb,
-      job.actorId,
-      job.actorRole,
-      'SYSTEM_BACKUP_CREATED',
-      'backup',
-      job.snapshotFolderId,
-      'Status=' + finalStatus + ', copied=' + job.copiedCount + '/' + job.totalCount
-    );
+      for (var e = 0; e < eVals.length; e++) {
+        var eid = serializeStr_(eVals[e][eIdIdx]);
+        if (ePassIdx !== -1) examPassingMap[eid] = Number(eVals[e][ePassIdx] || 0);
+        var qIds = parseJsonSafe_(eVals[e][eQIdsIdx], []);
+        if (Array.isArray(qIds) && qIds.length > 0 && Object.keys(qPointsMap).length > 0) {
+          var expectedTotal = 0;
+          for (var qi = 0; qi < qIds.length; qi++) {
+            expectedTotal += Number(qPointsMap[String(qIds[qi])] || 0);
+          }
+          if (expectedTotal > 0 && Number(eVals[e][eTotalIdx]) !== expectedTotal) {
+            eVals[e][eTotalIdx] = expectedTotal;
+            if (eUpdIdx !== -1) eVals[e][eUpdIdx] = nowIso;
+            eHealed = true;
+          }
+        }
+      }
 
+      if (eHealed) {
+        var eLock = LockService.getScriptLock();
+        if (eLock.tryLock(10000)) {
+          try {
+            examsSheet.getRange(2, 1, eLastRow - 1, eHeaders.length).setValues(eVals);
+          } finally {
+            eLock.releaseLock();
+          }
+        }
+      }
+    }
+  }
+
+  // 2) Heal Submissions (totalScore, percentage, passed) for graded submissions if tampered
+  var sLastRow = subsSheet.getLastRow();
+  if (sLastRow >= 2) {
+    var sHeaders = subsSheet.getRange(1, 1, 1, subsSheet.getLastColumn()).getValues()[0].map(function (h) { return String(h || '').trim(); });
+    var sExamIdx = sHeaders.indexOf('examId');
+    var sStatusIdx = sHeaders.indexOf('status');
+    var sAnsIdx = sHeaders.indexOf('answersJson');
+    var sScoreIdx = sHeaders.indexOf('totalScore');
+    var sMaxIdx = sHeaders.indexOf('maxScore');
+    var sPctIdx = sHeaders.indexOf('percentage');
+    var sPassedIdx = sHeaders.indexOf('passed');
+
+    if (sExamIdx !== -1 && sStatusIdx !== -1 && sAnsIdx !== -1 && sScoreIdx !== -1 && sMaxIdx !== -1 && sPctIdx !== -1 && sPassedIdx !== -1) {
+      var sVals = subsSheet.getRange(2, 1, sLastRow - 1, sHeaders.length).getValues();
+      var sHealed = false;
+
+      for (var s = 0; s < sVals.length; s++) {
+        if (serializeStr_(sVals[s][sStatusIdx]) !== 'graded') continue;
+        var answers = parseJsonSafe_(sVals[s][sAnsIdx], []);
+        if (!Array.isArray(answers) || answers.length === 0) continue;
+
+        var hasAnyAwarded = false;
+        var sumScore = 0;
+        for (var a = 0; a < answers.length; a++) {
+          if (answers[a] && answers[a].awardedPoints !== null && answers[a].awardedPoints !== undefined) {
+            hasAnyAwarded = true;
+            sumScore += Number(answers[a].awardedPoints || 0);
+          }
+        }
+        if (!hasAnyAwarded) continue;
+
+        var maxScore = Number(sVals[s][sMaxIdx] || 0);
+        if (maxScore <= 0) continue;
+
+        var expectedPct = Math.round((sumScore / maxScore) * 10000) / 100;
+        var passThreshold = examPassingMap[serializeStr_(sVals[s][sExamIdx])];
+        var expectedPassed = passThreshold !== undefined ? expectedPct >= passThreshold : serializeBool_(sVals[s][sPassedIdx]);
+
+        if (Number(sVals[s][sScoreIdx]) !== sumScore ||
+            Math.abs(Number(sVals[s][sPctIdx]) - expectedPct) > 0.05 ||
+            serializeBool_(sVals[s][sPassedIdx]) !== expectedPassed) {
+          sVals[s][sScoreIdx] = sumScore;
+          sVals[s][sPctIdx] = expectedPct;
+          sVals[s][sPassedIdx] = expectedPassed;
+          sHealed = true;
+        }
+      }
+
+      if (sHealed) {
+        var sLock = LockService.getScriptLock();
+        if (sLock.tryLock(10000)) {
+          try {
+            subsSheet.getRange(2, 1, sLastRow - 1, sHeaders.length).setValues(sVals);
+          } finally {
+            sLock.releaseLock();
+          }
+        }
+      }
+    }
+  }
+}
+
+
+/* ============================================================================
+ * Account Activation & Password Recovery (Option 1 MailApp + Option 4 One-Time Link)
+ * ========================================================================== */
+
+function readAuthTokensHeadersMap_(ss) {
+  var sheet = ss.getSheetByName('AuthTokens');
+  if (!sheet || sheet.getLastColumn() === 0) {
     return {
-      ok: true,
-      status: finalStatus,
-      backupId: job.backupId,
-      snapshotFolderId: job.snapshotFolderId,
-      snapshotUrl: job.snapshotUrl,
-      copiedCount: job.copiedCount,
-      totalCount: job.totalCount,
-      failedCount: job.failedCount,
-      cursor: idx
+      tokenId: 0, userId: 1, purpose: 2, tokenHash: 3,
+      expiresAt: 4, usedAt: 5, issuedBy: 6, createdAt: 7,
     };
   }
-
-  cache.put('backup_job_' + String(backupId || ''), JSON.stringify(job), 1800);
+  var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(function (h) {
+    return String(h || '').trim();
+  });
   return {
-    ok: true,
-    status: 'in_progress',
-    backupId: job.backupId,
-    snapshotFolderId: job.snapshotFolderId,
-    snapshotUrl: job.snapshotUrl,
-    copiedCount: job.copiedCount,
-    totalCount: job.totalCount,
-    failedCount: job.failedCount,
-    cursor: idx
+    tokenId: headers.indexOf('tokenId'),
+    userId: headers.indexOf('userId'),
+    purpose: headers.indexOf('purpose'),
+    tokenHash: headers.indexOf('tokenHash'),
+    expiresAt: headers.indexOf('expiresAt'),
+    usedAt: headers.indexOf('usedAt'),
+    issuedBy: headers.indexOf('issuedBy'),
+    createdAt: headers.indexOf('createdAt'),
   };
 }
 
-function listSystemBackups(sessionId) {
-  const auth = verifyBackupAdminAuth_(sessionId);
-  if (!auth.ok) return { ok: false, error: auth.error, backups: [] };
+function createAuthTokenRecord_(ss, userId, purpose, issuedBy, ttlMs) {
+  var rawToken = generateSecureRandomHex_(24);
+  var tokenHash = computeSha256Hex_(Utilities.newBlob(rawToken).getBytes());
+  var nowMs = Date.now();
+  var nowIso = new Date(nowMs).toISOString();
+  var expiresAt = new Date(nowMs + ttlMs).toISOString();
+  var tokenId = 'tok-' + Utilities.getUuid();
 
-  const backupsRoot = getOrCreateBackupsFolder_();
-  const list = [];
-  const iter = backupsRoot.getFolders();
-  while (iter.hasNext()) {
-    const f = iter.next();
-    if (f.isTrashed()) continue;
-    let status = 'verified';
-    let fileCount = 0;
-    let createdAt = f.getDateCreated().toISOString();
-    try {
-      const mIter = f.getFilesByName('manifest.json');
-      if (mIter.hasNext()) {
-        const m = JSON.parse(mIter.next().getBlob().getDataAsString());
-        status = m.backupStatus || status;
-        fileCount = Number(m.fileCount || 0);
-        createdAt = m.backupTimestamp || createdAt;
-      }
-    } catch (e) {}
-    list.push({
-      id: f.getId(),
-      name: f.getName(),
-      url: f.getUrl(),
-      status: status,
-      fileCount: fileCount,
-      createdAt: createdAt
-    });
+  var cols = readAuthTokensHeadersMap_(ss);
+  var rows = readSheetValues_(ss, 'AuthTokens');
+  var kept = [];
+
+  for (var i = 0; i < rows.length; i++) {
+    var r = rows[i];
+    var rUid = cols.userId !== -1 ? serializeStr_(r[cols.userId]) : '';
+    var rPurpose = cols.purpose !== -1 ? serializeStr_(r[cols.purpose]) : '';
+    var rUsed = cols.usedAt !== -1 ? serializeStr_(r[cols.usedAt]) : '';
+    var rExp = cols.expiresAt !== -1 ? serializeStr_(r[cols.expiresAt]) : '';
+    // Keep active unexpired tokens for other users/purposes; expire superseded ones for same user+purpose
+    if (rUid === userId && rPurpose === purpose && !rUsed) {
+      if (cols.usedAt !== -1) r[cols.usedAt] = nowIso;
+    }
+    if (!rExp || rExp > nowIso || rUid === userId) {
+      kept.push(r);
+    }
   }
-  list.sort(function (a, b) { return String(b.createdAt).localeCompare(String(a.createdAt)); });
-  return { ok: true, backups: list };
+
+  var newRow = new Array(8);
+  newRow[cols.tokenId !== -1 ? cols.tokenId : 0] = tokenId;
+  newRow[cols.userId !== -1 ? cols.userId : 1] = userId;
+  newRow[cols.purpose !== -1 ? cols.purpose : 2] = purpose;
+  newRow[cols.tokenHash !== -1 ? cols.tokenHash : 3] = tokenHash;
+  newRow[cols.expiresAt !== -1 ? cols.expiresAt : 4] = expiresAt;
+  newRow[cols.usedAt !== -1 ? cols.usedAt : 5] = '';
+  newRow[cols.issuedBy !== -1 ? cols.issuedBy : 6] = issuedBy || 'self';
+  newRow[cols.createdAt !== -1 ? cols.createdAt : 7] = nowIso;
+  kept.push(newRow);
+
+  replaceSheetData_(ss, 'AuthTokens', kept);
+
+  var serviceUrl = '';
+  try {
+    serviceUrl = ScriptApp.getService().getUrl() || '';
+  } catch (e) {
+    serviceUrl = '';
+  }
+  var oneTimeUrl = serviceUrl
+    ? serviceUrl + '#/forgot-password?token=' + encodeURIComponent(rawToken)
+    : '#/forgot-password?token=' + encodeURIComponent(rawToken);
+
+  return {
+    tokenId: tokenId,
+    oneTimeUrl: oneTimeUrl,
+    expiresAt: expiresAt,
+    createdAt: nowIso,
+  };
 }
 
-function anonymizeComplaintPII(sessionId, complaintId) {
-  const auth = verifyBackupAdminAuth_(sessionId);
-  const sessCheck = validateSession(sessionId);
-  if (!sessCheck || !sessCheck.ok || !sessCheck.session) {
-    return { ok: false, error: 'Unauthorized' };
-  }
-  const actorRole = String(sessCheck.session.roleKey || sessCheck.session.role || '');
-  if (!auth.ok && actorRole !== 'complaint_officer') {
-    return { ok: false, error: 'Forbidden' };
+/**
+ * Self-service Forgot Password request (Option 1 MailApp + Option 4 Admin Notifications).
+ * Always returns { ok: true } to prevent account enumeration.
+ */
+function requestPasswordReset(identifier) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) {
+    return { ok: true };
   }
 
-  const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
   try {
-    const sysDb = getSystemDatabase_();
-    const cSheet = sysDb.getSheetByName('Complaints');
-    if (!cSheet || cSheet.getLastRow() < 2) return { ok: false, error: 'Not found' };
+    var ss = resolveSystemDatabase_();
+    if (!ss) return { ok: true };
 
-    const vals = cSheet.getDataRange().getValues();
-    const headers = vals[0].map(String);
-    const idIdx = headers.indexOf('id');
-    const anonIdx = headers.indexOf('isAnonymous');
-    const nameIdx = headers.indexOf('reporterName');
-    const phoneIdx = headers.indexOf('reporterPhone');
-    const emailIdx = headers.indexOf('reporterEmail');
-    const addrIdx = headers.indexOf('reporterAddress');
-    const updIdx = headers.indexOf('updatedAt');
-    const nowIso = new Date().toISOString();
+    var normalized = normLower_(identifier);
+    if (!normalized) return { ok: true };
 
-    let foundRow = -1;
-    for (let i = 1; i < vals.length; i++) {
-      if (String(vals[i][idIdx] || '') === String(complaintId || '')) {
-        foundRow = i;
+    // Rate limit password reset requests via CacheService (5 requests / 15 min)
+    var cache = CacheService.getScriptCache();
+    var resetRateKey = 'pwd_reset_' + Utilities.base64Encode(Utilities.newBlob(normalized).getBytes()).slice(0, 40);
+    var resetCount = Number(cache.get(resetRateKey) || 0);
+    if (resetCount >= 5) {
+      appendAuthMailAuditLog_(ss, normalized, 'PASSWORD_RESET_RATE_LIMITED', normalized, '15m_window');
+      return { ok: false, errorCode: 'RATE_LIMITED' };
+    }
+    cache.put(resetRateKey, String(resetCount + 1), 900);
+
+    var users = readUsersFromSheet_(ss);
+    var matchedUser = null;
+    for (var i = 0; i < users.length; i++) {
+      var u = users[i];
+      if (u.status === 'active' &&
+          ((u.username && normLower_(u.username) === normalized) ||
+           (u.email && normLower_(u.email) === normalized))) {
+        matchedUser = u;
         break;
       }
     }
-    if (foundRow === -1) return { ok: false, error: 'Not found' };
 
-    if (anonIdx >= 0) cSheet.getRange(foundRow + 1, anonIdx + 1).setValue(true);
-    if (nameIdx >= 0) cSheet.getRange(foundRow + 1, nameIdx + 1).setValue('');
-    if (phoneIdx >= 0) cSheet.getRange(foundRow + 1, phoneIdx + 1).setValue('');
-    if (emailIdx >= 0) cSheet.getRange(foundRow + 1, emailIdx + 1).setValue('');
-    if (addrIdx >= 0) cSheet.getRange(foundRow + 1, addrIdx + 1).setValue('');
-    if (updIdx >= 0) cSheet.getRange(foundRow + 1, updIdx + 1).setValue(nowIso);
-
-    // Trash linked evidence files in Drive & mark FileMetadata deleted
-    const eaSheet = sysDb.getSheetByName('EntityAttachments');
-    const fileIdsToDelete = {};
-    if (eaSheet && eaSheet.getLastRow() >= 2) {
-      const eaVals = eaSheet.getDataRange().getValues();
-      const eaHeaders = eaVals[0].map(String);
-      const eTypeIdx = eaHeaders.indexOf('entityType');
-      const eIdIdx = eaHeaders.indexOf('entityId');
-      const fIdIdx = eaHeaders.indexOf('fileId');
-      for (let i = 1; i < eaVals.length; i++) {
-        if (String(eaVals[i][eTypeIdx] || '') === 'complaint' && String(eaVals[i][eIdIdx] || '') === String(complaintId)) {
-          fileIdsToDelete[String(eaVals[i][fIdIdx] || '')] = true;
-        }
-      }
-    }
-    const fmSheet = sysDb.getSheetByName('FileMetadata');
-    if (fmSheet && fmSheet.getLastRow() >= 2 && Object.keys(fileIdsToDelete).length > 0) {
-      const fmVals = fmSheet.getDataRange().getValues();
-      const fmHeaders = fmVals[0].map(String);
-      const fmIdIdx = fmHeaders.indexOf('id');
-      const fmDriveIdx = fmHeaders.indexOf('driveFileId');
-      const fmStatusIdx = fmHeaders.indexOf('status');
-      const fmDelIdx = fmHeaders.indexOf('deletedAt');
-      for (let i = 1; i < fmVals.length; i++) {
-        const fid = String(fmVals[i][fmIdIdx] || '');
-        if (fileIdsToDelete[fid]) {
-          const did = String(fmVals[i][fmDriveIdx] || '');
-          if (did) {
-            try { DriveApp.getFileById(did).setTrashed(true); } catch (e) {}
-          }
-          if (fmStatusIdx >= 0) fmSheet.getRange(i + 1, fmStatusIdx + 1).setValue('deleted');
-          if (fmDelIdx >= 0) fmSheet.getRange(i + 1, fmDelIdx + 1).setValue(nowIso);
-        }
-      }
+    if (!matchedUser) {
+      return { ok: true };
     }
 
-    logSecurityAudit_(
-      sysDb,
-      String(sessCheck.session.userId || ''),
-      actorRole,
-      'DSAR_ANONYMIZE_COMPLAINT',
-      'complaint',
-      String(complaintId),
-      'Anonymized reporter PII and trashed linked attachments per PDPA DSAR'
-    );
-    bumpDataRevision_();
-    return { ok: true, latestData: getInitialData(sessionId) };
+    var tokenInfo = createAuthTokenRecord_(ss, matchedUser.id, 'password_reset', 'self', 60 * 60 * 1000);
+
+    // 1) Attempt Option 1 (MailApp) delivery
+    sendAuthNotificationEmail_(ss, matchedUser, 'password_reset', tokenInfo.oneTimeUrl, '1 ชั่วโมง');
+
+    // 2) Option 4: Notify all active administrators (including u-primary) via Notifications
+    var notifications = readNotificationsFromSheet_(ss);
+    var nowIso = tokenInfo.createdAt;
+    for (var a = 0; a < users.length; a++) {
+      var adm = users[a];
+      if (adm.role === 'admin' && adm.status === 'active') {
+        notifications.unshift({
+          id: 'ntf-' + Utilities.getUuid().slice(0, 8),
+          userId: adm.id,
+          type: 'auth_recovery',
+          title: 'คำขอรีเซ็ตรหัสผ่าน',
+          message: matchedUser.fullName + ' (' + matchedUser.username + ') ส่งคำขอรีเซ็ตรหัสผ่าน',
+          relatedExamId: null,
+          relatedSubmissionId: null,
+          isRead: false,
+          createdAt: nowIso,
+        });
+      }
+    }
+    replaceSheetData_(ss, 'Notifications', mapNotificationsToRows_(notifications));
+
+    // 3) Audit log (without raw token)
+    appendAuthMailAuditLog_(ss, matchedUser.id, 'PASSWORD_RESET_REQUESTED', matchedUser.id, matchedUser.username);
+    PropertiesService.getScriptProperties().setProperty('DATA_REVISION', String(Date.now()));
+
+    return { ok: true };
+  } catch (err) {
+    Logger.log('[requestPasswordReset] Warning: ' + err);
+    return { ok: true };
   } finally {
     lock.releaseLock();
   }
 }
 
-function purgeExpiredSecurityRecords(sessionId) {
-  const auth = verifyBackupAdminAuth_(sessionId);
-  if (!auth.ok) return { ok: false, error: auth.error };
+/**
+ * Admin-issued single-use activation/reset link (Option 4 + optional Option 1 MailApp).
+ */
+function issueAdminOneTimeLink(actorUserId, targetUserId, purpose) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) {
+    return { ok: false, errorCode: 'LOCK_BUSY' };
+  }
 
-  const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
   try {
-    const sysDb = auth.sysDb;
-    const cutoff7d = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
-    const cutoff30d = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
-    const nowIso = new Date().toISOString();
-    let purgedCount = 0;
+    var ss = resolveSystemDatabase_();
+    if (!ss) return { ok: false, errorCode: 'DB_UNAVAILABLE' };
 
-    const purgeRows = function (sheetName, predicate) {
-      const sh = sysDb.getSheetByName(sheetName);
-      if (!sh || sh.getLastRow() < 2) return;
-      const vals = sh.getDataRange().getValues();
-      const headers = vals[0].map(String);
-      for (let i = vals.length - 1; i >= 1; i--) {
-        if (predicate(vals[i], headers)) {
-          sh.deleteRow(i + 1);
-          purgedCount += 1;
-        }
-      }
-    };
+    var users = readUsersFromSheet_(ss);
+    var actor = null;
+    var target = null;
+    for (var i = 0; i < users.length; i++) {
+      if (users[i].id === actorUserId) actor = users[i];
+      if (users[i].id === targetUserId) target = users[i];
+    }
 
-    purgeRows('Sessions', function (row, h) {
-      const st = String(row[h.indexOf('status')] || '');
-      const exp = String(row[h.indexOf('expiresAt')] || '');
-      return (st !== 'active' && exp && exp < cutoff7d) || (exp && exp < cutoff7d);
-    });
+    if (!actor || actor.role !== 'admin' || actor.status !== 'active') {
+      return { ok: false, errorCode: 'UNAUTHORIZED' };
+    }
+    if (!target) {
+      return { ok: false, errorCode: 'USER_NOT_FOUND' };
+    }
 
-    purgeRows('AuthTokens', function (row, h) {
-      const exp = String(row[h.indexOf('expiresAt')] || '');
-      const used = String(row[h.indexOf('usedAt')] || '');
-      return (used && used < cutoff7d) || (exp && exp < cutoff7d);
-    });
+    var primaryId = PropertiesService.getScriptProperties().getProperty('PRIMARY_ACCOUNT_ID') || '';
+    if (primaryId && target.id === primaryId && actor.id !== primaryId) {
+      return { ok: false, errorCode: 'FORBIDDEN_PRIMARY' };
+    }
 
-    purgeRows('FileMetadata', function (row, h) {
-      const st = String(row[h.indexOf('status')] || '');
-      const del = String(row[h.indexOf('deletedAt')] || '');
-      return st === 'deleted' && del && del < cutoff30d;
-    });
-
-    logSecurityAudit_(
-      sysDb,
-      String(auth.actor.id || ''),
-      auth.roleKey,
-      'RETENTION_PURGE_EXECUTED',
-      'system',
-      'retention-policy',
-      'Purged ' + purgedCount + ' expired sessions/tokens/deleted file records at ' + nowIso
+    var safePurpose = purpose === 'activation' ? 'activation' : 'password_reset';
+    var tokenInfo = createAuthTokenRecord_(
+      ss,
+      target.id,
+      safePurpose,
+      actor.id,
+      24 * 60 * 60 * 1000
     );
-    bumpDataRevision_();
-    return { ok: true, purgedCount: purgedCount };
+
+    var mailRes = sendAuthNotificationEmail_(ss, target, safePurpose, tokenInfo.oneTimeUrl, '24 ชั่วโมง');
+    appendAuthMailAuditLog_(ss, actor.id, 'ONE_TIME_LINK_ISSUED', target.id, safePurpose);
+    PropertiesService.getScriptProperties().setProperty('DATA_REVISION', String(Date.now()));
+
+    return {
+      ok: true,
+      oneTimeUrl: tokenInfo.oneTimeUrl,
+      expiresAt: tokenInfo.expiresAt,
+      mailSent: Boolean(mailRes && mailRes.sent),
+    };
   } finally {
     lock.releaseLock();
   }
 }
 
-function exportPortableMigrationBundle(sessionId) {
-  const auth = verifyBackupAdminAuth_(sessionId);
-  if (!auth.ok) return { ok: false, error: auth.error };
-
-  const sysDb = auth.sysDb;
-  const fkOrder = [
-    'Settings', 'Departments', 'Categories', 'RolePermissions', 'Users', 'UserProfiles',
-    'FileMetadata', 'Complaints', 'ComplaintHistories', 'EntityAttachments',
-    'News', 'Faqs', 'SatisfactionRatings', 'Notifications', 'AuditLogs'
-  ];
-  const tables = {};
-  const rowCounts = {};
-
-  fkOrder.forEach(function (sheetName) {
-    let rows = sheetToSerializedObjects_(sysDb.getSheetByName(sheetName));
-    if (sheetName === 'Users') {
-      rows = rows.map(function (u) {
-        const clean = Object.assign({}, u);
-        delete clean.passwordHash;
-        delete clean.password;
-        clean.requiresPasswordResetOnTarget = true;
-        return clean;
-      });
+/**
+ * Verify whether an AuthToken is valid, unexpired, and unused without consuming it.
+ */
+function verifyAuthTokenStatus(rawToken) {
+  try {
+    var cleanToken = String(rawToken || '').trim();
+    if (!cleanToken) {
+      return { ok: false, errorCode: 'TOKEN_INVALID_OR_EXPIRED' };
     }
-    tables[sheetName] = rows;
-    rowCounts[sheetName] = rows.length;
-  });
+    var cache = CacheService.getScriptCache();
+    var tokenRateKey = 'token_verify_fail_' + Utilities.base64Encode(Utilities.newBlob(cleanToken.slice(0, 16)).getBytes()).slice(0, 40);
+    var failCount = Number(cache.get(tokenRateKey) || 0);
+    if (failCount >= 5) {
+      return { ok: false, errorCode: 'RATE_LIMITED' };
+    }
 
-  const nowIso = new Date().toISOString();
-  const bundle = {
-    manifest: {
-      schemaVersion: '3NF-v1',
-      exportedAt: nowIso,
-      exportedBy: String(auth.actor.id || ''),
-      targetPlatforms: ['Supabase', 'PostgreSQL', 'S3'],
-      fkDependencyOrder: fkOrder,
-      excludedSecurityEntities: ['Sessions', 'AuthTokens', 'Users.passwordHash'],
-      rowCounts: rowCounts
+    var ss = resolveSystemDatabase_();
+    if (!ss) return { ok: false, errorCode: 'DB_UNAVAILABLE' };
+
+    var tokenHash = computeSha256Hex_(Utilities.newBlob(cleanToken).getBytes());
+    var cols = readAuthTokensHeadersMap_(ss);
+    var rows = readSheetValues_(ss, 'AuthTokens');
+    var nowIso = new Date().toISOString();
+
+    for (var i = rows.length - 1; i >= 0; i--) {
+      var rHash = cols.tokenHash !== -1 ? serializeStr_(rows[i][cols.tokenHash]) : '';
+      var rUsed = cols.usedAt !== -1 ? serializeStr_(rows[i][cols.usedAt]) : '';
+      var rExp = cols.expiresAt !== -1 ? serializeStr_(rows[i][cols.expiresAt]) : '';
+      var rPurpose = cols.purpose !== -1 ? serializeStr_(rows[i][cols.purpose]) : '';
+      if (rHash === tokenHash && !rUsed && rExp > nowIso) {
+        cache.remove(tokenRateKey);
+        return { ok: true, purpose: rPurpose || 'password_reset' };
+      }
+    }
+
+    cache.put(tokenRateKey, String(failCount + 1), 900);
+    return { ok: false, errorCode: 'TOKEN_INVALID_OR_EXPIRED' };
+  } catch (err) {
+    Logger.log('[verifyAuthTokenStatus] Error: ' + err);
+    return { ok: false, errorCode: 'TOKEN_INVALID_OR_EXPIRED' };
+  }
+}
+
+/**
+ * Verify SHA-256 token hash in AuthTokens, consume it, update PBKDF2 passwordHash,
+ * revoke active Sessions, and bump DATA_REVISION.
+ */
+function verifyAndConsumeAuthToken(rawToken, newPassword) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) {
+    return { ok: false, errorCode: 'LOCK_BUSY' };
+  }
+
+  try {
+    var cleanToken = String(rawToken || '').trim();
+    if (!cleanToken || !isStrongPasswordServer_(newPassword)) {
+      return { ok: false, errorCode: 'INVALID_OR_WEAK_INPUT' };
+    }
+
+    var ss = resolveSystemDatabase_();
+    if (!ss) return { ok: false, errorCode: 'DB_UNAVAILABLE' };
+
+    // Rate limit AuthTokens redemption failures via CacheService (5 failed attempts / 15 min)
+    var cache = CacheService.getScriptCache();
+    var tokenRateKey = 'token_redeem_fail_' + Utilities.base64Encode(Utilities.newBlob(cleanToken.slice(0, 16)).getBytes()).slice(0, 40);
+    var tokenFailCount = Number(cache.get(tokenRateKey) || 0);
+    if (tokenFailCount >= 5) {
+      appendAuthMailAuditLog_(ss, 'anonymous', 'TOKEN_REDEEM_RATE_LIMITED', 'auth_token', '15m_window');
+      return { ok: false, errorCode: 'RATE_LIMITED' };
+    }
+
+    var tokenHash = computeSha256Hex_(Utilities.newBlob(cleanToken).getBytes());
+    var cols = readAuthTokensHeadersMap_(ss);
+    var rows = readSheetValues_(ss, 'AuthTokens');
+    var nowIso = new Date().toISOString();
+    var matchedRowIdx = -1;
+    var targetUserId = '';
+
+    for (var i = rows.length - 1; i >= 0; i--) {
+      var rHash = cols.tokenHash !== -1 ? serializeStr_(rows[i][cols.tokenHash]) : '';
+      var rUsed = cols.usedAt !== -1 ? serializeStr_(rows[i][cols.usedAt]) : '';
+      var rExp = cols.expiresAt !== -1 ? serializeStr_(rows[i][cols.expiresAt]) : '';
+      if (rHash === tokenHash && !rUsed && rExp > nowIso) {
+        matchedRowIdx = i;
+        targetUserId = cols.userId !== -1 ? serializeStr_(rows[i][cols.userId]) : '';
+        break;
+      }
+    }
+
+    if (matchedRowIdx === -1 || !targetUserId) {
+      cache.put(tokenRateKey, String(tokenFailCount + 1), 900);
+      return { ok: false, errorCode: 'TOKEN_INVALID_OR_EXPIRED' };
+    }
+    cache.remove(tokenRateKey);
+
+    // Update passwordHash in Users
+    var uCols = readUserHeadersMap_(ss);
+    var uRows = readSheetValues_(ss, 'Users');
+    var updatedUser = false;
+    for (var u = 0; u < uRows.length; u++) {
+      if (uCols.id !== -1 && serializeStr_(uRows[u][uCols.id]) === targetUserId) {
+        uRows[u][uCols.passwordHash] = hashCodePasswordPbkdf2_(String(newPassword));
+        if (uCols.updatedAt !== -1) uRows[u][uCols.updatedAt] = nowIso;
+        updatedUser = true;
+        break;
+      }
+    }
+    if (!updatedUser) {
+      return { ok: false, errorCode: 'USER_NOT_FOUND' };
+    }
+
+    rows[matchedRowIdx][cols.usedAt] = nowIso;
+    replaceSheetData_(ss, 'AuthTokens', rows);
+    replaceSheetData_(ss, 'Users', uRows);
+    revokeSessionsForUser_(ss, targetUserId, nowIso);
+
+    var resetMap = getForcePasswordResetMap_();
+    if (resetMap[targetUserId]) {
+      delete resetMap[targetUserId];
+      saveForcePasswordResetMap_(resetMap);
+    }
+
+    appendAuthMailAuditLog_(ss, targetUserId, 'PASSWORD_RESET_COMPLETED', targetUserId, 'token_consumed');
+    PropertiesService.getScriptProperties().setProperty('DATA_REVISION', String(Date.now()));
+
+    return { ok: true };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* ============================================================================
+ * Full-System Snapshot Backup (Outside ROOT_FOLDER_ID, Chunked & Resumable)
+ * ========================================================================== */
+
+function resolveBackupRootFolder_(systemName) {
+  var props = PropertiesService.getScriptProperties();
+  var savedId = props.getProperty('BACKUP_ROOT_FOLDER_ID') || '';
+  if (savedId) {
+    try {
+      var existing = DriveApp.getFolderById(savedId);
+      if (existing && !existing.isTrashed()) {
+        return existing;
+      }
+    } catch (e) {
+      // Fall through to name lookup
+    }
+  }
+
+  var targetName = String(systemName || 'ระบบข้อสอบออนไลน์').trim() + ' - Backups';
+  var root = DriveApp.getRootFolder();
+  var iter = root.getFoldersByName(targetName);
+  while (iter.hasNext()) {
+    var candidate = iter.next();
+    if (!candidate.isTrashed()) {
+      props.setProperty('BACKUP_ROOT_FOLDER_ID', candidate.getId());
+      return candidate;
+    }
+  }
+
+  var created = root.createFolder(targetName);
+  props.setProperty('BACKUP_ROOT_FOLDER_ID', created.getId());
+  return created;
+}
+
+function sanitizeSnapshotDatabaseCopy_(snapshotSsId) {
+  var snapSs = SpreadsheetApp.openById(snapshotSsId);
+  var sheets = snapSs.getSheets();
+  var tabRowCounts = {};
+
+  for (var i = 0; i < sheets.length; i++) {
+    var sh = sheets[i];
+    var name = sh.getName();
+    var lastRow = sh.getLastRow();
+    var lastCol = sh.getLastColumn();
+
+    if ((name === 'Sessions' || name === 'AuthTokens') && lastRow > 1 && lastCol > 0) {
+      sh.getRange(2, 1, lastRow - 1, lastCol).clearContent();
+      tabRowCounts[name] = 0;
+    } else {
+      tabRowCounts[name] = lastRow > 1 ? lastRow - 1 : 0;
+    }
+
+    if (lastRow > 1 && lastCol > 0) {
+      var headers = sh.getRange(1, 1, 1, lastCol).getValues()[0];
+      for (var c = 0; c < headers.length; c++) {
+        var h = String(headers[c] || '').trim();
+        if (
+          h === 'id' ||
+          /Id$/.test(h) ||
+          h === 'code' ||
+          h === 'username' ||
+          h === 'email' ||
+          h === 'phone' ||
+          h === 'createdAt' ||
+          h === 'updatedAt' ||
+          h === 'expiresAt'
+        ) {
+          sh.getRange(2, c + 1, lastRow - 1, 1).setNumberFormat('@');
+        }
+      }
+    }
+  }
+
+  SpreadsheetApp.flush();
+  return tabRowCounts;
+}
+
+function listActiveFileMetadataForBackup_(ss) {
+  var sheet = ss.getSheetByName('FileMetadata');
+  if (!sheet || sheet.getLastRow() <= 1 || sheet.getLastColumn() === 0) return [];
+
+  var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(function (h) {
+    return String(h || '').trim();
+  });
+  var fileIdIdx = headers.indexOf('fileId');
+  var driveFileIdIdx = headers.indexOf('driveFileId');
+  var folderPathIdx = headers.indexOf('folderPath');
+  var fileNameIdx = headers.indexOf('originalFileName');
+  if (fileNameIdx === -1) fileNameIdx = headers.indexOf('fileName');
+  var mimeIdx = headers.indexOf('mimeType');
+  var sizeIdx = headers.indexOf('sizeBytes');
+  var checksumIdx = headers.indexOf('checksum');
+  var deletedIdx = headers.indexOf('deletedAt');
+
+  var rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, sheet.getLastColumn()).getValues();
+  var items = [];
+  for (var i = 0; i < rows.length; i++) {
+    var r = rows[i];
+    var deletedAt = deletedIdx !== -1 ? serializeStr_(r[deletedIdx]) : '';
+    var driveFileId = driveFileIdIdx !== -1 ? serializeStr_(r[driveFileIdIdx]) : '';
+    if (deletedAt || !driveFileId) continue;
+    items.push({
+      fileId: fileIdIdx !== -1 ? serializeStr_(r[fileIdIdx]) : '',
+      driveFileId: driveFileId,
+      folderPath: folderPathIdx !== -1 ? serializeStr_(r[folderPathIdx]) : '',
+      fileName: fileNameIdx !== -1 ? serializeStr_(r[fileNameIdx]) : '',
+      mimeType: mimeIdx !== -1 ? serializeStr_(r[mimeIdx]) : '',
+      sizeBytes: sizeIdx !== -1 ? Number(r[sizeIdx] || 0) : 0,
+      checksum: checksumIdx !== -1 ? serializeStr_(r[checksumIdx]) : '',
+    });
+  }
+  return items;
+}
+
+function getOrCreateNestedFolder_(rootFolder, relPath) {
+  var parts = String(relPath || '')
+    .split('/')
+    .map(function (p) { return p.trim(); })
+    .filter(function (p) { return Boolean(p) && p !== 'Storage'; });
+
+  var cur = rootFolder;
+  for (var i = 0; i < parts.length; i++) {
+    var seg = parts[i];
+    var iter = cur.getFoldersByName(seg);
+    var nextFolder = null;
+    while (iter.hasNext()) {
+      var f = iter.next();
+      if (!f.isTrashed()) {
+        nextFolder = f;
+        break;
+      }
+    }
+    cur = nextFolder || cur.createFolder(seg);
+  }
+  return cur;
+}
+
+function pruneExpiredBackupSnapshots_(backupRootFolder, retentionCount) {
+  var keep = Math.max(1, Number(retentionCount || 5));
+  var folders = [];
+  var iter = backupRootFolder.getFolders();
+  while (iter.hasNext()) {
+    var f = iter.next();
+    if (!f.isTrashed()) {
+      folders.push({ folder: f, name: f.getName() });
+    }
+  }
+  folders.sort(function (a, b) {
+    return b.name.localeCompare(a.name);
+  });
+  for (var i = keep; i < folders.length; i++) {
+    try {
+      folders[i].folder.setTrashed(true);
+    } catch (e) {
+      Logger.log('[pruneExpiredBackupSnapshots_] Warning: ' + e);
+    }
+  }
+}
+
+function finalizeSystemBackup_(ss, backupRootFolder, state) {
+  var snapshotFolder = DriveApp.getFolderById(state.snapshotFolderId);
+  var verified =
+    Boolean(state.systemDatabaseSnapshotId) &&
+    state.mirroredFiles.length === state.totalCount;
+  var backupStatus = verified ? 'verified' : 'partial';
+
+  var manifest = {
+    schemaVersion: '1.0.0',
+    backupId: state.backupId,
+    backupStatus: backupStatus,
+    createdAt: state.createdAt,
+    actorUserId: state.actorUserId,
+    databases: {
+      systemDatabaseSnapshotId: state.systemDatabaseSnapshotId,
+      systemTabRowCounts: state.systemTabRowCounts,
+      reportingDatabaseSnapshotId: state.reportingDatabaseSnapshotId || null,
+      reportingTabRowCounts: state.reportingTabRowCounts || null,
     },
-    tables: tables
+    storage: {
+      totalActiveFiles: state.totalCount,
+      mirroredCount: state.mirroredFiles.length,
+      files: state.mirroredFiles,
+    },
   };
 
-  logSecurityAudit_(
-    sysDb,
-    String(auth.actor.id || ''),
-    auth.roleKey,
-    'PORTABLE_MIGRATION_EXPORTED',
-    'backup',
-    'portable-3nf',
-    'Exported 3NF portable bundle excluding credentials and sessions'
+  snapshotFolder.createFile(
+    'manifest.json',
+    JSON.stringify(manifest, null, 2),
+    MimeType.PLAIN_TEXT
   );
 
-  return { ok: true, bundle: bundle };
+  pruneExpiredBackupSnapshots_(backupRootFolder, state.retentionCount || 5);
+  appendAuthMailAuditLog_(
+    ss,
+    state.actorUserId || 'system',
+    'SYSTEM_BACKUP_CREATED',
+    state.snapshotFolderId,
+    'status=' + backupStatus + ',files=' + state.mirroredFiles.length + '/' + state.totalCount
+  );
+  PropertiesService.getScriptProperties().setProperty('DATA_REVISION', String(Date.now()));
+
+  return {
+    ok: true,
+    status: backupStatus,
+    backupId: state.backupId,
+    copiedCount: state.mirroredFiles.length,
+    totalCount: state.totalCount,
+    cursor: state.totalCount,
+    snapshotFolderId: state.snapshotFolderId,
+    createdAt: state.createdAt,
+  };
+}
+
+function createSystemBackupInternal_(actorUserId, retentionCount, cursorOpt, backupIdOpt) {
+  var startedMs = Date.now();
+  var ss = resolveSystemDatabase_();
+  if (!ss) return { ok: false, errorCode: 'DB_UNAVAILABLE' };
+
+  var props = PropertiesService.getScriptProperties();
+  var systemName = props.getProperty('SYSTEM_NAME') || 'ระบบข้อสอบออนไลน์';
+  var backupRootFolder = resolveBackupRootFolder_(systemName);
+  var cache = CacheService.getScriptCache();
+
+  var state = null;
+  var cursor = Number(cursorOpt || 0);
+  if (backupIdOpt) {
+    var rawCached = cache.get('backup_state_' + backupIdOpt);
+    if (!rawCached) {
+      return { ok: false, errorCode: 'BACKUP_SESSION_EXPIRED' };
+    }
+    state = JSON.parse(rawCached);
+  } else {
+    var nowIso = new Date().toISOString();
+    var backupId = 'bkp-' + Utilities.getUuid().slice(0, 8);
+    var folderName = nowIso.replace(/[:.]/g, '-');
+    var snapshotFolder = backupRootFolder.createFolder(folderName);
+
+    var sysFile = DriveApp.getFileById(ss.getId());
+    var sysCopy = sysFile.makeCopy(ss.getName() + ' (Snapshot)', snapshotFolder);
+    var sysTabCounts = sanitizeSnapshotDatabaseCopy_(sysCopy.getId());
+
+    var repCopyId = null;
+    var repTabCounts = null;
+    var repDbId = props.getProperty('REPORTING_DATABASE_ID') || '';
+    if (repDbId) {
+      try {
+        var repSs = SpreadsheetApp.openById(repDbId);
+        var repCopy = DriveApp.getFileById(repDbId).makeCopy(
+          repSs.getName() + ' (Snapshot)',
+          snapshotFolder
+        );
+        repCopyId = repCopy.getId();
+        repTabCounts = sanitizeSnapshotDatabaseCopy_(repCopyId);
+      } catch (repErr) {
+        Logger.log('[createSystemBackupInternal_] Reporting copy warning: ' + repErr);
+      }
+    }
+
+    var activeFiles = listActiveFileMetadataForBackup_(ss);
+    state = {
+      backupId: backupId,
+      actorUserId: actorUserId || 'system',
+      createdAt: nowIso,
+      retentionCount: Math.max(1, Number(retentionCount || 5)),
+      snapshotFolderId: snapshotFolder.getId(),
+      storageMirrorFolderId: '',
+      systemDatabaseSnapshotId: sysCopy.getId(),
+      systemTabRowCounts: sysTabCounts,
+      reportingDatabaseSnapshotId: repCopyId,
+      reportingTabRowCounts: repTabCounts,
+      activeFiles: activeFiles,
+      totalCount: activeFiles.length,
+      mirroredFiles: [],
+    };
+    cursor = 0;
+  }
+
+  var batchLimit = 20;
+  var processedInBatch = 0;
+  var storageMirrorFolder = null;
+  if (state.storageMirrorFolderId) {
+    storageMirrorFolder = DriveApp.getFolderById(state.storageMirrorFolderId);
+  }
+
+  while (
+    cursor < state.activeFiles.length &&
+    processedInBatch < batchLimit &&
+    Date.now() - startedMs < 200000
+  ) {
+    if (!storageMirrorFolder) {
+      storageMirrorFolder = DriveApp.getFolderById(state.snapshotFolderId).createFolder('Storage');
+      state.storageMirrorFolderId = storageMirrorFolder.getId();
+    }
+
+    var item = state.activeFiles[cursor];
+    try {
+      var srcFile = DriveApp.getFileById(item.driveFileId);
+      var targetFolder = getOrCreateNestedFolder_(storageMirrorFolder, item.folderPath);
+      var copyName = item.fileName || srcFile.getName();
+      var copiedFile = srcFile.makeCopy(copyName, targetFolder);
+      state.mirroredFiles.push({
+        fileId: item.fileId,
+        driveFileId: item.driveFileId,
+        mirroredDriveFileId: copiedFile.getId(),
+        folderPath: item.folderPath,
+        checksum: item.checksum,
+        mimeType: item.mimeType,
+        sizeBytes: item.sizeBytes,
+      });
+    } catch (copyErr) {
+      Logger.log('[createSystemBackupInternal_] File copy warning (' + item.fileId + '): ' + copyErr);
+    }
+
+    cursor += 1;
+    processedInBatch += 1;
+  }
+
+  if (cursor < state.totalCount) {
+    cache.put('backup_state_' + state.backupId, JSON.stringify(state), 1800);
+    return {
+      ok: true,
+      status: 'in_progress',
+      backupId: state.backupId,
+      copiedCount: state.mirroredFiles.length,
+      totalCount: state.totalCount,
+      cursor: cursor,
+    };
+  }
+
+  cache.remove('backup_state_' + state.backupId);
+  return finalizeSystemBackup_(ss, backupRootFolder, state);
+}
+
+function isAuthorizedAdminActor_(actorUserId) {
+  var ss = resolveSystemDatabase_();
+  if (!ss) return false;
+  var users = readUsersFromSheet_(ss);
+  var cleanId = normId_(actorUserId);
+  for (var i = 0; i < users.length; i++) {
+    if (users[i].id === cleanId && users[i].role === 'admin' && users[i].status === 'active') {
+      return true;
+    }
+  }
+  return false;
+}
+
+function startSystemBackup(actorUserId, retentionCount) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(25000)) {
+    return { ok: false, errorCode: 'LOCK_BUSY' };
+  }
+
+  try {
+    if (!isAuthorizedAdminActor_(actorUserId)) {
+      return { ok: false, errorCode: 'UNAUTHORIZED' };
+    }
+    return createSystemBackupInternal_(actorUserId, retentionCount || 5, 0, '');
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function continueSystemBackup(actorUserId, backupId, cursor) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(25000)) {
+    return { ok: false, errorCode: 'LOCK_BUSY' };
+  }
+
+  try {
+    if (!isAuthorizedAdminActor_(actorUserId)) {
+      return { ok: false, errorCode: 'UNAUTHORIZED' };
+    }
+    return createSystemBackupInternal_(actorUserId, 5, cursor, backupId);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* ============================================================================
+ * Thailand PDPA (B.E. 2562) DSAR Endpoints: Data Portability & Anonymization
+ * ========================================================================== */
+
+function exportMyPersonalData(userId, activeSessionId) {
+  try {
+    var ss = resolveSystemDatabase_();
+    if (!ss) return { ok: false, errorCode: 'DB_UNAVAILABLE' };
+
+    var users = readUsersFromSheet_(ss);
+    var cleanUid = normId_(userId);
+    if (activeSessionId) {
+      var actor = resolveAuthenticatedSessionActor_(ss, users, activeSessionId);
+      if (!actor || actor.userId !== cleanUid) {
+        return { ok: false, errorCode: 'UNAUTHORIZED' };
+      }
+    }
+
+    var targetUser = null;
+    for (var i = 0; i < users.length; i++) {
+      if (users[i].id === cleanUid) {
+        targetUser = users[i];
+        break;
+      }
+    }
+    if (!targetUser) return { ok: false, errorCode: 'USER_NOT_FOUND' };
+
+    var submissions = readSubmissionsFromSheet_(ss).filter(function (s) {
+      return s.studentId === cleanUid;
+    });
+    var notifications = readNotificationsFromSheet_(ss).filter(function (n) {
+      return n.userId === cleanUid;
+    });
+
+    appendAuthMailAuditLog_(ss, cleanUid, 'DSAR_DATA_EXPORTED', cleanUid, 'pdpa_portability');
+    return {
+      ok: true,
+      payload: {
+        exportedAt: new Date().toISOString(),
+        profile: {
+          id: targetUser.id,
+          username: targetUser.username,
+          email: targetUser.email,
+          phone: targetUser.phone,
+          fullName: targetUser.fullName,
+          role: targetUser.role,
+          status: targetUser.status,
+          createdAt: targetUser.createdAt,
+          updatedAt: targetUser.updatedAt,
+        },
+        submissions: submissions,
+        notifications: notifications,
+      },
+    };
+  } catch (err) {
+    Logger.log('[exportMyPersonalData] Error: ' + err);
+    return { ok: false, errorCode: 'EXPORT_FAILED' };
+  }
+}
+
+function requestAccountAnonymization(userId, currentPassword, activeSessionId) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) {
+    return { ok: false, errorCode: 'LOCK_BUSY' };
+  }
+
+  try {
+    var ss = resolveSystemDatabase_();
+    if (!ss) return { ok: false, errorCode: 'DB_UNAVAILABLE' };
+
+    var props = PropertiesService.getScriptProperties();
+    var primaryId = props.getProperty('PRIMARY_ACCOUNT_ID') || '';
+    var cleanUid = normId_(userId);
+    if (primaryId && cleanUid === primaryId) {
+      return { ok: false, errorCode: 'FORBIDDEN_PRIMARY' };
+    }
+
+    var users = readUsersFromSheet_(ss);
+    if (activeSessionId) {
+      var actor = resolveAuthenticatedSessionActor_(ss, users, activeSessionId);
+      if (!actor || actor.userId !== cleanUid) {
+        return { ok: false, errorCode: 'UNAUTHORIZED' };
+      }
+    }
+
+    var cols = readUserHeadersMap_(ss);
+    var rows = readSheetValues_(ss, 'Users');
+    var nowIso = new Date().toISOString();
+    var found = false;
+    var roleVal = 'student';
+
+    for (var i = 0; i < rows.length; i++) {
+      if (cols.id !== -1 && normId_(rows[i][cols.id]) === cleanUid) {
+        var storedHash = cols.passwordHash !== -1 ? serializeStr_(rows[i][cols.passwordHash]) : '';
+        if (!verifyCodePasswordPbkdf2_(String(currentPassword || ''), storedHash)) {
+          return { ok: false, errorCode: 'WRONG_CURRENT_PASSWORD' };
+        }
+        roleVal = cols.role !== -1 ? serializeStr_(rows[i][cols.role]) || 'student' : 'student';
+        if (cols.username !== -1) rows[i][cols.username] = 'deleted_' + cleanUid.slice(0, 8);
+        if (cols.email !== -1) rows[i][cols.email] = '';
+        if (cols.phone !== -1) rows[i][cols.phone] = '';
+        if (cols.passwordHash !== -1) rows[i][cols.passwordHash] = '';
+        if (cols.fullName !== -1) rows[i][cols.fullName] = 'ผู้ใช้ที่ลบบัญชีแล้ว';
+        if (cols.status !== -1) rows[i][cols.status] = 'suspended';
+        if (cols.updatedAt !== -1) rows[i][cols.updatedAt] = nowIso;
+        found = true;
+        break;
+      }
+    }
+
+    if (!found) return { ok: false, errorCode: 'USER_NOT_FOUND' };
+
+    replaceSheetData_(ss, 'Users', rows);
+    updateSingleUserRegistryEntry_(cleanUid, roleVal, 'suspended');
+    revokeSessionsForUser_(ss, cleanUid, nowIso);
+
+    // Soft-delete user avatar files in FileMetadata & trash Drive objects
+    var fileRows = readSheetValues_(ss, 'FileMetadata');
+    var fChanged = false;
+    for (var f = 0; f < fileRows.length; f++) {
+      if (serializeStr_(fileRows[f][1]) === cleanUid && !serializeStr_(fileRows[f][16])) {
+        fileRows[f][15] = nowIso;
+        fileRows[f][16] = nowIso;
+        var dId = serializeStr_(fileRows[f][10]);
+        if (dId) {
+          try { DriveApp.getFileById(dId).setTrashed(true); } catch (e) {}
+        }
+        fChanged = true;
+      }
+    }
+    if (fChanged) replaceSheetData_(ss, 'FileMetadata', fileRows);
+
+    appendAuthMailAuditLog_(ss, cleanUid, 'DSAR_ACCOUNT_ANONYMIZED', cleanUid, 'pdpa_erasure');
+    props.setProperty('DATA_REVISION', String(Date.now()));
+    return { ok: true };
+  } finally {
+    lock.releaseLock();
+  }
 }

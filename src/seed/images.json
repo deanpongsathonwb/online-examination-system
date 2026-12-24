@@ -1,90 +1,366 @@
 {
-  "banners": [
-    {
-      "id": "banner-01",
-      "url": "https://images.unsplash.com/photo-1577495508048-b635879837f1?auto=format&fit=crop&w=1400&q=80",
-      "alt": "อาคารศูนย์บริการประชาชนและรับเรื่องร้องเรียน"
-    },
-    {
-      "id": "banner-02",
-      "url": "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1400&q=80",
-      "alt": "โครงสร้างพื้นฐานและการพัฒนาเมือง"
-    }
-  ],
-  "news": [
-    {
-      "id": "news-img-01",
-      "url": "https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=1000&q=80",
-      "alt": "การประชุมติดตามผลการแก้ไขเรื่องร้องเรียนประจำเดือน"
-    },
-    {
-      "id": "news-img-02",
-      "url": "https://images.unsplash.com/photo-1450101499163-c8848c66ca85?auto=format&fit=crop&w=1000&q=80",
-      "alt": "การลงนามรับรองมาตรฐานการให้บริการประชาชน"
-    },
-    {
-      "id": "news-img-03",
-      "url": "https://images.unsplash.com/photo-1521791136064-7986c2920216?auto=format&fit=crop&w=1000&q=80",
-      "alt": "ความร่วมมือระหว่างหน่วยงานในการแก้ไขปัญหาประชาชน"
-    },
-    {
-      "id": "news-img-04",
-      "url": "https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?auto=format&fit=crop&w=1000&q=80",
-      "alt": "สรุปสถิติผลการดำเนินงานประจำไตรมาส"
-    },
-    {
-      "id": "news-img-05",
-      "url": "https://images.unsplash.com/photo-1581094794329-c8112a89af12?auto=format&fit=crop&w=1000&q=80",
-      "alt": "การลงพื้นที่ตรวจสอบและแก้ไขปัญหาสาธารณูปโภค"
-    }
-  ],
   "avatars": [
     {
       "id": "avatar-01",
-      "url": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=300&q=80",
-      "alt": "ภาพประจำตัวเจ้าหน้าที่ 1"
+      "category": "avatar",
+      "url": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=256&h=256&fit=crop&crop=faces&auto=format&q=80",
+      "alt": "รูปโปรไฟล์ผู้ใช้งาน 1"
     },
     {
       "id": "avatar-02",
-      "url": "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=300&q=80",
-      "alt": "ภาพประจำตัวเจ้าหน้าที่ 2"
+      "category": "avatar",
+      "url": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=256&h=256&fit=crop&crop=faces&auto=format&q=80",
+      "alt": "รูปโปรไฟล์ผู้ใช้งาน 2"
     },
     {
       "id": "avatar-03",
-      "url": "https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=300&q=80",
-      "alt": "ภาพประจำตัวเจ้าหน้าที่ 3"
+      "category": "avatar",
+      "url": "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=256&h=256&fit=crop&crop=faces&auto=format&q=80",
+      "alt": "รูปโปรไฟล์ผู้ใช้งาน 3"
     },
     {
       "id": "avatar-04",
-      "url": "https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=300&q=80",
-      "alt": "ภาพประจำตัวเจ้าหน้าที่ 4"
+      "category": "avatar",
+      "url": "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=256&h=256&fit=crop&crop=faces&auto=format&q=80",
+      "alt": "รูปโปรไฟล์ผู้ใช้งาน 4"
     },
     {
       "id": "avatar-05",
-      "url": "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=300&q=80",
-      "alt": "ภาพประจำตัวเจ้าหน้าที่ 5"
+      "category": "avatar",
+      "url": "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=256&h=256&fit=crop&crop=faces&auto=format&q=80",
+      "alt": "รูปโปรไฟล์ผู้ใช้งาน 5"
     },
     {
       "id": "avatar-06",
-      "url": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80",
-      "alt": "ภาพประจำตัวเจ้าหน้าที่ 6"
+      "category": "avatar",
+      "url": "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=256&h=256&fit=crop&crop=faces&auto=format&q=80",
+      "alt": "รูปโปรไฟล์ผู้ใช้งาน 6"
+    },
+    {
+      "id": "avatar-07",
+      "category": "avatar",
+      "url": "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=256&h=256&fit=crop&crop=faces&auto=format&q=80",
+      "alt": "รูปโปรไฟล์ผู้ใช้งาน 7"
+    },
+    {
+      "id": "avatar-08",
+      "category": "avatar",
+      "url": "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=256&h=256&fit=crop&crop=faces&auto=format&q=80",
+      "alt": "รูปโปรไฟล์ผู้ใช้งาน 8"
+    },
+    {
+      "id": "avatar-09",
+      "category": "avatar",
+      "url": "https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?w=256&h=256&fit=crop&crop=faces&auto=format&q=80",
+      "alt": "รูปโปรไฟล์ผู้ใช้งาน 9"
+    },
+    {
+      "id": "avatar-10",
+      "category": "avatar",
+      "url": "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=256&h=256&fit=crop&crop=faces&auto=format&q=80",
+      "alt": "รูปโปรไฟล์ผู้ใช้งาน 10"
+    },
+    {
+      "id": "avatar-11",
+      "category": "avatar",
+      "url": "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=256&h=256&fit=crop&crop=faces&auto=format&q=80",
+      "alt": "รูปโปรไฟล์ผู้ใช้งาน 11"
+    },
+    {
+      "id": "avatar-12",
+      "category": "avatar",
+      "url": "https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=256&h=256&fit=crop&crop=faces&auto=format&q=80",
+      "alt": "รูปโปรไฟล์ผู้ใช้งาน 12"
+    },
+    {
+      "id": "avatar-13",
+      "category": "avatar",
+      "url": "https://images.unsplash.com/photo-1580489944761-15a19d654956?w=256&h=256&fit=crop&crop=faces&auto=format&q=80",
+      "alt": "รูปโปรไฟล์ผู้ใช้งาน 13"
+    },
+    {
+      "id": "avatar-14",
+      "category": "avatar",
+      "url": "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=256&h=256&fit=crop&crop=faces&auto=format&q=80",
+      "alt": "รูปโปรไฟล์ผู้ใช้งาน 14"
+    },
+    {
+      "id": "avatar-15",
+      "category": "avatar",
+      "url": "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=256&h=256&fit=crop&crop=faces&auto=format&q=80",
+      "alt": "รูปโปรไฟล์ผู้ใช้งาน 15"
+    },
+    {
+      "id": "avatar-16",
+      "category": "avatar",
+      "url": "https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?w=256&h=256&fit=crop&crop=faces&auto=format&q=80",
+      "alt": "รูปโปรไฟล์ผู้ใช้งาน 16"
+    },
+    {
+      "id": "avatar-17",
+      "category": "avatar",
+      "url": "https://images.unsplash.com/photo-1548142813-c348350df52b?w=256&h=256&fit=crop&crop=faces&auto=format&q=80",
+      "alt": "รูปโปรไฟล์ผู้ใช้งาน 17"
+    },
+    {
+      "id": "avatar-18",
+      "category": "avatar",
+      "url": "https://images.unsplash.com/photo-1560250097-0b93528c311a?w=256&h=256&fit=crop&crop=faces&auto=format&q=80",
+      "alt": "รูปโปรไฟล์ผู้ใช้งาน 18"
+    },
+    {
+      "id": "avatar-19",
+      "category": "avatar",
+      "url": "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=256&h=256&fit=crop&crop=faces&auto=format&q=80",
+      "alt": "รูปโปรไฟล์ผู้ใช้งาน 19"
+    },
+    {
+      "id": "avatar-20",
+      "category": "avatar",
+      "url": "https://images.unsplash.com/photo-1566492031773-4f4e44671857?w=256&h=256&fit=crop&crop=faces&auto=format&q=80",
+      "alt": "รูปโปรไฟล์ผู้ใช้งาน 20"
+    },
+    {
+      "id": "avatar-21",
+      "category": "avatar",
+      "url": "https://images.unsplash.com/photo-1554151228-14d9def656e4?w=256&h=256&fit=crop&crop=faces&auto=format&q=80",
+      "alt": "รูปโปรไฟล์ผู้ใช้งาน 21"
+    },
+    {
+      "id": "avatar-22",
+      "category": "avatar",
+      "url": "https://images.unsplash.com/photo-1547425260-76bcadfb4f2c?w=256&h=256&fit=crop&crop=faces&auto=format&q=80",
+      "alt": "รูปโปรไฟล์ผู้ใช้งาน 22"
+    },
+    {
+      "id": "avatar-23",
+      "category": "avatar",
+      "url": "https://images.unsplash.com/photo-1552058544-f2b08422138a?w=256&h=256&fit=crop&crop=faces&auto=format&q=80",
+      "alt": "รูปโปรไฟล์ผู้ใช้งาน 23"
+    },
+    {
+      "id": "avatar-24",
+      "category": "avatar",
+      "url": "https://images.unsplash.com/photo-1567532939604-b6b5b0db2604?w=256&h=256&fit=crop&crop=faces&auto=format&q=80",
+      "alt": "รูปโปรไฟล์ผู้ใช้งาน 24"
+    },
+    {
+      "id": "avatar-25",
+      "category": "avatar",
+      "url": "https://images.unsplash.com/photo-1599566150163-29194dcaad36?w=256&h=256&fit=crop&crop=faces&auto=format&q=80",
+      "alt": "รูปโปรไฟล์ผู้ใช้งาน 25"
+    },
+    {
+      "id": "avatar-26",
+      "category": "avatar",
+      "url": "https://images.unsplash.com/photo-1589571894960-20bbe2828d0a?w=256&h=256&fit=crop&crop=faces&auto=format&q=80",
+      "alt": "รูปโปรไฟล์ผู้ใช้งาน 26"
+    },
+    {
+      "id": "avatar-27",
+      "category": "avatar",
+      "url": "https://images.unsplash.com/photo-1531123897727-8f129e1688ce?w=256&h=256&fit=crop&crop=faces&auto=format&q=80",
+      "alt": "รูปโปรไฟล์ผู้ใช้งาน 27"
+    },
+    {
+      "id": "avatar-28",
+      "category": "avatar",
+      "url": "https://images.unsplash.com/photo-1542909168-82c3e7fdca5c?w=256&h=256&fit=crop&crop=faces&auto=format&q=80",
+      "alt": "รูปโปรไฟล์ผู้ใช้งาน 28"
+    },
+    {
+      "id": "avatar-29",
+      "category": "avatar",
+      "url": "https://images.unsplash.com/photo-1520813792240-56fc4a3765a7?w=256&h=256&fit=crop&crop=faces&auto=format&q=80",
+      "alt": "รูปโปรไฟล์ผู้ใช้งาน 29"
+    },
+    {
+      "id": "avatar-30",
+      "category": "avatar",
+      "url": "https://images.unsplash.com/photo-1508214751196-bcfd4ca60f91?w=256&h=256&fit=crop&crop=faces&auto=format&q=80",
+      "alt": "รูปโปรไฟล์ผู้ใช้งาน 30"
+    },
+    {
+      "id": "avatar-31",
+      "category": "avatar",
+      "url": "https://images.unsplash.com/photo-1546961329-78bef0414d7c?w=256&h=256&fit=crop&crop=faces&auto=format&q=80",
+      "alt": "รูปโปรไฟล์ผู้ใช้งาน 31"
+    },
+    {
+      "id": "avatar-32",
+      "category": "avatar",
+      "url": "https://images.unsplash.com/photo-1504257432389-52343af06ae3?w=256&h=256&fit=crop&crop=faces&auto=format&q=80",
+      "alt": "รูปโปรไฟล์ผู้ใช้งาน 32"
+    },
+    {
+      "id": "avatar-33",
+      "category": "avatar",
+      "url": "https://images.unsplash.com/photo-1519345182560-3f2917c472ef?w=256&h=256&fit=crop&crop=faces&auto=format&q=80",
+      "alt": "รูปโปรไฟล์ผู้ใช้งาน 33"
+    },
+    {
+      "id": "avatar-34",
+      "category": "avatar",
+      "url": "https://images.unsplash.com/photo-1557862921-37829c790f19?w=256&h=256&fit=crop&crop=faces&auto=format&q=80",
+      "alt": "รูปโปรไฟล์ผู้ใช้งาน 34"
+    },
+    {
+      "id": "avatar-35",
+      "category": "avatar",
+      "url": "https://images.unsplash.com/photo-1568602471122-7832951cc4c5?w=256&h=256&fit=crop&crop=faces&auto=format&q=80",
+      "alt": "รูปโปรไฟล์ผู้ใช้งาน 35"
+    },
+    {
+      "id": "avatar-36",
+      "category": "avatar",
+      "url": "https://images.unsplash.com/photo-1506795660198-e95c77602129?w=256&h=256&fit=crop&crop=faces&auto=format&q=80",
+      "alt": "รูปโปรไฟล์ผู้ใช้งาน 36"
+    },
+    {
+      "id": "avatar-37",
+      "category": "avatar",
+      "url": "https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?w=256&h=256&fit=crop&crop=faces&auto=format&q=80",
+      "alt": "รูปโปรไฟล์ผู้ใช้งาน 37"
+    },
+    {
+      "id": "avatar-38",
+      "category": "avatar",
+      "url": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=256&h=256&fit=crop&crop=faces&auto=format&q=80",
+      "alt": "รูปโปรไฟล์ผู้ใช้งาน 38"
+    },
+    {
+      "id": "avatar-39",
+      "category": "avatar",
+      "url": "https://images.unsplash.com/photo-1527980965255-d3b416303d12?w=256&h=256&fit=crop&crop=faces&auto=format&q=80",
+      "alt": "รูปโปรไฟล์ผู้ใช้งาน 39"
+    },
+    {
+      "id": "avatar-40",
+      "category": "avatar",
+      "url": "https://images.unsplash.com/photo-1544725176-7c40e5a71c5e?w=256&h=256&fit=crop&crop=faces&auto=format&q=80",
+      "alt": "รูปโปรไฟล์ผู้ใช้งาน 40"
+    },
+    {
+      "id": "avatar-41",
+      "category": "avatar",
+      "url": "https://images.unsplash.com/photo-1521119989659-a83eee488004?w=256&h=256&fit=crop&crop=faces&auto=format&q=80",
+      "alt": "รูปโปรไฟล์ผู้ใช้งาน 41"
+    },
+    {
+      "id": "avatar-42",
+      "category": "avatar",
+      "url": "https://images.unsplash.com/photo-1501196354995-cbb51c65aaea?w=256&h=256&fit=crop&crop=faces&auto=format&q=80",
+      "alt": "รูปโปรไฟล์ผู้ใช้งาน 42"
     }
   ],
-  "evidence": [
+  "questions": [
     {
-      "id": "ev-01",
-      "url": "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=800&q=80",
-      "alt": "ภาพถ่ายประกอบหลักฐานถนนชำรุด"
+      "id": "question-01",
+      "category": "question",
+      "url": "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800&h=450&fit=crop&auto=format&q=80",
+      "alt": "ภาพประกอบคำถามที่ 1"
     },
     {
-      "id": "ev-02",
-      "url": "https://images.unsplash.com/photo-1530587191325-3db32d826c18?auto=format&fit=crop&w=800&q=80",
-      "alt": "ภาพถ่ายประกอบหลักฐานสิ่งแวดล้อม"
+      "id": "question-02",
+      "category": "question",
+      "url": "https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=800&h=450&fit=crop&auto=format&q=80",
+      "alt": "ภาพประกอบคำถามที่ 2"
     },
     {
-      "id": "ev-03",
-      "url": "https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=800&q=80",
-      "alt": "ภาพถ่ายประกอบหลักฐานพื้นที่ก่อสร้าง"
+      "id": "question-03",
+      "category": "question",
+      "url": "https://images.unsplash.com/photo-1509228468518-180dd4864904?w=800&h=450&fit=crop&auto=format&q=80",
+      "alt": "ภาพประกอบคำถามที่ 3"
+    },
+    {
+      "id": "question-04",
+      "category": "question",
+      "url": "https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?w=800&h=450&fit=crop&auto=format&q=80",
+      "alt": "ภาพประกอบคำถามที่ 4"
+    },
+    {
+      "id": "question-05",
+      "category": "question",
+      "url": "https://images.unsplash.com/photo-1532094349884-543bc11b234d?w=800&h=450&fit=crop&auto=format&q=80",
+      "alt": "ภาพประกอบคำถามที่ 5"
+    },
+    {
+      "id": "question-06",
+      "category": "question",
+      "url": "https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?w=800&h=450&fit=crop&auto=format&q=80",
+      "alt": "ภาพประกอบคำถามที่ 6"
+    },
+    {
+      "id": "question-07",
+      "category": "question",
+      "url": "https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?w=800&h=450&fit=crop&auto=format&q=80",
+      "alt": "ภาพประกอบคำถามที่ 7"
+    },
+    {
+      "id": "question-08",
+      "category": "question",
+      "url": "https://images.unsplash.com/photo-1589829545856-d10d557cf95f?w=800&h=450&fit=crop&auto=format&q=80",
+      "alt": "ภาพประกอบคำถามที่ 8"
+    },
+    {
+      "id": "question-09",
+      "category": "question",
+      "url": "https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=800&h=450&fit=crop&auto=format&q=80",
+      "alt": "ภาพประกอบคำถามที่ 9"
+    },
+    {
+      "id": "question-10",
+      "category": "question",
+      "url": "https://images.unsplash.com/photo-1434030216411-0b793f4b4173?w=800&h=450&fit=crop&auto=format&q=80",
+      "alt": "ภาพประกอบคำถามที่ 10"
+    },
+    {
+      "id": "question-11",
+      "category": "question",
+      "url": "https://images.unsplash.com/photo-1518770660439-4636190af475?w=800&h=450&fit=crop&auto=format&q=80",
+      "alt": "ภาพประกอบคำถามที่ 11"
+    },
+    {
+      "id": "question-12",
+      "category": "question",
+      "url": "https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=800&h=450&fit=crop&auto=format&q=80",
+      "alt": "ภาพประกอบคำถามที่ 12"
+    },
+    {
+      "id": "question-13",
+      "category": "question",
+      "url": "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=800&h=450&fit=crop&auto=format&q=80",
+      "alt": "ภาพประกอบคำถามที่ 13"
+    },
+    {
+      "id": "question-14",
+      "category": "question",
+      "url": "https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=800&h=450&fit=crop&auto=format&q=80",
+      "alt": "ภาพประกอบคำถามที่ 14"
+    },
+    {
+      "id": "question-15",
+      "category": "question",
+      "url": "https://images.unsplash.com/photo-1523240795612-9a054b0db644?w=800&h=450&fit=crop&auto=format&q=80",
+      "alt": "ภาพประกอบคำถามที่ 15"
+    },
+    {
+      "id": "question-16",
+      "category": "question",
+      "url": "https://images.unsplash.com/photo-1501504905252-473c47e087f8?w=800&h=450&fit=crop&auto=format&q=80",
+      "alt": "ภาพประกอบคำถามที่ 16"
+    },
+    {
+      "id": "question-17",
+      "category": "question",
+      "url": "https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?w=800&h=450&fit=crop&auto=format&q=80",
+      "alt": "ภาพประกอบคำถามที่ 17"
+    },
+    {
+      "id": "question-18",
+      "category": "question",
+      "url": "https://images.unsplash.com/photo-1498050108023-c5249f4df085?w=800&h=450&fit=crop&auto=format&q=80",
+      "alt": "ภาพประกอบคำถามที่ 18"
     }
   ]
 }

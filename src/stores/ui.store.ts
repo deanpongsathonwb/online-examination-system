@@ -1,49 +1,33 @@
 import { create } from 'zustand';
+import type { AlertVariant } from '../types/common.types';
 
-export type ToastVariant = 'success' | 'error' | 'info' | 'warning';
-
-export interface ToastItem {
+export interface ToastMessage {
   id: string;
+  variant: AlertVariant;
   message: string;
-  variant: ToastVariant;
 }
 
 interface UiState {
-  toasts: ToastItem[];
-  isSidebarCollapsed: boolean;
-  isMobileSidebarOpen: boolean;
-  addToast: (message: string, variant?: ToastVariant) => void;
-  removeToast: (id: string) => void;
-  toggleSidebarCollapse: () => void;
-  setMobileSidebarOpen: (open: boolean) => void;
+  sidebarOpen: boolean;
+  toasts: ToastMessage[];
+  setSidebarOpen: (open: boolean) => void;
+  toggleSidebar: () => void;
+  pushToast: (variant: AlertVariant, message: string) => void;
+  dismissToast: (id: string) => void;
 }
 
 export const useUiStore = create<UiState>((set) => ({
+  sidebarOpen: false,
   toasts: [],
-  isSidebarCollapsed: false,
-  isMobileSidebarOpen: false,
-
-  addToast: (message, variant = 'success') => {
+  setSidebarOpen: (open) => set({ sidebarOpen: open }),
+  toggleSidebar: () => set((state) => ({ sidebarOpen: !state.sidebarOpen })),
+  pushToast: (variant, message) => {
     const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-    set((state) => ({
-      toasts: [...state.toasts, { id, message, variant }],
-    }));
-    window.setTimeout(() => {
-      set((state) => ({
-        toasts: state.toasts.filter((t) => t.id !== id),
-      }));
-    }, 4000);
+    set((state) => ({ toasts: [...state.toasts, { id, variant, message }] }));
+    setTimeout(() => {
+      set((state) => ({ toasts: state.toasts.filter((t) => t.id !== id) }));
+    }, 4500);
   },
-
-  removeToast: (id) =>
-    set((state) => ({
-      toasts: state.toasts.filter((t) => t.id !== id),
-    })),
-
-  toggleSidebarCollapse: () =>
-    set((state) => ({
-      isSidebarCollapsed: !state.isSidebarCollapsed,
-    })),
-
-  setMobileSidebarOpen: (open) => set({ isMobileSidebarOpen: open }),
+  dismissToast: (id) =>
+    set((state) => ({ toasts: state.toasts.filter((t) => t.id !== id) })),
 }));

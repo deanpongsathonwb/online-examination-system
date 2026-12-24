@@ -1,54 +1,58 @@
 /*
  * ============================================================================
- * การตั้งค่าฟอนต์ส่วนกลาง (Central Font & Typography Configuration)
+ * CENTRALIZED FONT & TYPOGRAPHY CONFIGURATION
  * ============================================================================
- * นักพัฒนาสามารถเปลี่ยนฟอนต์ของทั้งระบบได้จากไฟล์นี้เพียงจุดเดียว โดยเลือกวิธีใดวิธีหนึ่ง:
+ * How to change the application font (no TypeScript edits required):
  *
- * วิธีที่ 1: ใช้ฟอนต์จาก URL / Google Fonts
- *   1. เปิดไฟล์ index.html แล้วแก้ไขลิงก์ <link rel="stylesheet" href="...">
- *      โดยเลือกเฉพาะน้ำหนักที่ใช้งานจริง (เช่น 400;500;600;700) และต่อท้ายด้วย &display=swap
- *   2. แก้ไขชื่อฟอนต์ตัวแรกในตัวแปร --font-sans ด้านล่างนี้ (บรรทัดเดียว)
- *      ให้ตรงกับชื่อฟอนต์ใน Google Fonts
+ * METHOD 1: Using a Google Fonts URL (Default)
+ *   1. Open `index.html` and replace the Google Fonts `<link>` URL with your
+ *      chosen font (load only weights 400, 500, 600, 700 with `&display=swap`).
+ *      Example:
+ *      https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap
+ *   2. Update the first font name on the `--font-sans` line inside `@theme` below.
  *
- * วิธีที่ 2: ใช้ไฟล์ฟอนต์ภายในเครื่อง (Local Font Files ใน src/assets/fonts/)
- *   1. นำไฟล์ฟอนต์นามสกุล .woff2 (สำหรับน้ำหนัก 400, 500, 600, 700)
- *      มาวางไว้ในโฟลเดอร์ src/assets/fonts/
- *   2. ยกเลิกคอมเมนต์ (uncomment) บล็อก @font-face ด้านล่างตามน้ำหนักที่ต้องการ
- *      และปรับชื่อไฟล์ให้ตรงกับไฟล์ที่วางไว้
- *   3. แก้ไขชื่อฟอนต์ตัวแรกในตัวแปร --font-sans ด้านล่างนี้ให้ตรงกับ font-family ใน @font-face
- *   4. (ไม่บังคับ) ลบแท็ก <link> ของ Google Fonts ออกจาก index.html
- *      เพื่อให้ระบบทำงานแบบออฟไลน์ได้อย่างสมบูรณ์
+ * METHOD 2: Using Local Font Files in `src/assets/fonts/` (Offline / Self-Hosted)
+ *   1. Place your `.woff2` font files in `src/assets/fonts/` for weights:
+ *      - 400 (Regular)
+ *      - 500 (Medium)
+ *      - 600 (SemiBold)
+ *      - 700 (Bold)
+ *   2. Uncomment the `@font-face` blocks below and update the `font-family`
+ *      and `url(...)` filenames to match your `.woff2` files.
+ *   3. Update the first font name on the `--font-sans` line inside `@theme` below.
+ *   4. (Optional) Remove the Google Fonts `<link>` tags from `index.html` for
+ *      full offline support.
  * ============================================================================
  */
 
 /*
 @font-face {
-  font-family: 'CustomThaiFont';
-  src: url('./assets/fonts/font-regular.woff2') format('woff2');
+  font-family: "CustomFont";
+  src: url("./assets/fonts/CustomFont-Regular.woff2") format("woff2");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
 }
 
 @font-face {
-  font-family: 'CustomThaiFont';
-  src: url('./assets/fonts/font-medium.woff2') format('woff2');
+  font-family: "CustomFont";
+  src: url("./assets/fonts/CustomFont-Medium.woff2") format("woff2");
   font-weight: 500;
   font-style: normal;
   font-display: swap;
 }
 
 @font-face {
-  font-family: 'CustomThaiFont';
-  src: url('./assets/fonts/font-semibold.woff2') format('woff2');
+  font-family: "CustomFont";
+  src: url("./assets/fonts/CustomFont-SemiBold.woff2") format("woff2");
   font-weight: 600;
   font-style: normal;
   font-display: swap;
 }
 
 @font-face {
-  font-family: 'CustomThaiFont';
-  src: url('./assets/fonts/font-bold.woff2') format('woff2');
+  font-family: "CustomFont";
+  src: url("./assets/fonts/CustomFont-Bold.woff2") format("woff2");
   font-weight: 700;
   font-style: normal;
   font-display: swap;
@@ -62,93 +66,80 @@
 }
 
 html {
-  font-family: var(--font-sans);
   overflow-y: scroll;
-  overflow-x: clip;
   scroll-padding-top: 5rem;
 }
 
+html,
 body {
   font-family: var(--font-sans);
-  overflow-x: clip;
   cursor: default;
+  overflow-x: clip;
 }
 
-.masked-password-input {
+/* Reserve text I-beam cursor exclusively for editable text controls */
+input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not(:disabled):not([readonly]),
+textarea:not(:disabled):not([readonly]),
+[contenteditable="true"] {
+  cursor: text;
+}
+
+/* Interactive pointer cursor */
+a[href],
+button:not(:disabled),
+select:not(:disabled),
+input[type="checkbox"]:not(:disabled),
+input[type="radio"]:not(:disabled),
+[role="button"]:not([aria-disabled="true"]) {
+  cursor: pointer;
+}
+
+/* Disabled and busy states */
+button:disabled,
+input:disabled,
+textarea:disabled,
+select:disabled,
+[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
+[aria-busy="true"] {
+  cursor: wait;
+}
+
+/* Prevent accidental dragging of images and UI chrome selection */
+img {
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+nav a,
+button,
+[role="tab"] {
+  user-select: none;
+}
+
+/* Consistent accessible focus indicator (keyboard-only; never on pointer or tabIndex=-1 containers) */
+[tabindex="-1"]:focus,
+[tabindex="-1"]:focus-visible {
+  outline: none;
+}
+
+html[data-focus-modality="pointer"] :focus-visible {
+  outline: none;
+}
+
+html[data-focus-modality="keyboard"] :focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+.password-masked {
   -webkit-text-security: disc;
 }
 
-@layer base {
-  /* Non-editable UI text uses default arrow cursor while keeping domain content selectable */
-  h1,
-  h2,
-  h3,
-  h4,
-  h5,
-  h6,
-  p,
-  span,
-  label,
-  td,
-  th,
-  dt,
-  dd,
-  li {
-    cursor: default;
-  }
-
-  /* Editable fields and copyable outputs use text I-beam cursor and remain selectable */
-  input[type="text"],
-  input[type="email"],
-  input[type="tel"],
-  input[type="search"],
-  input[type="url"],
-  input[type="number"],
-  input[type="date"],
-  textarea,
-  [contenteditable="true"] {
-    cursor: text;
-    user-select: text;
-  }
-
-  /* Interactive UI chrome uses pointer cursor and prevents accidental text selection */
-  a[href],
-  a[href] *,
-  button:not(:disabled),
-  button:not(:disabled) *,
-  select:not(:disabled),
-  [role="button"]:not([aria-disabled="true"]),
-  [role="button"]:not([aria-disabled="true"]) *,
-  input[type="checkbox"]:not(:disabled),
-  input[type="radio"]:not(:disabled) {
-    cursor: pointer;
-    user-select: none;
-  }
-
-  /* Disabled controls use not-allowed cursor */
-  :disabled,
-  :disabled *,
-  [aria-disabled="true"],
-  [aria-disabled="true"] * {
-    cursor: not-allowed;
-    user-select: none;
-  }
-
-  /* Prevent accidental image dragging */
-  img {
-    -webkit-user-drag: none;
-    user-select: none;
-  }
-
-  /* High-contrast keyboard focus indicator compliant with WCAG 2.2 */
-  :focus-visible {
-    outline: 2px solid #1d4ed8;
-    outline-offset: 2px;
-  }
-
-  /* Programmatically focused containers (tabIndex=-1) never show a focus ring */
-  [tabindex="-1"]:focus,
-  [tabindex="-1"]:focus-visible {
-    outline: none;
-  }
+input::placeholder,
+textarea::placeholder {
+  text-overflow: ellipsis;
+  overflow: hidden;
 }

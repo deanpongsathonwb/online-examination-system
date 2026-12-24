@@ -1,237 +1,348 @@
 import { create } from 'zustand';
+import { UI } from '../constants';
 import { STORAGE_KEYS } from '../constants/storage';
-import type { UserRecord, UserRole } from '../types/common.types';
-import usersSeed from '../seed/users.json';
+import type { User } from '../types/domain.types';
 import {
-  readStorageItem,
-  reconcileSeedVersion,
-  removeStorageItem,
-  writeStorageItem,
-} from '../storage/seedReconciler';
-import { isGasEnvironment } from '../utils/runtimeEnv';
-import { clearProtectedImageCache } from '../utils/images';
+  authenticateServerUser,
+  changeServerUserPassword,
+  createServerSession,
+  hasGasEnvironment,
+  registerServerUser,
+  registerSessionLifecycleHandlers,
+  revokeServerSession,
+} from '../utils/gasSync';
+import { reconcileSeedVersion } from '../utils/seedReconciler';
+import { removeStorageKey, writeStorageJson } from '../utils/storage';
 import { useAppStore } from './app.store';
 import { useUiStore } from './ui.store';
 
 reconcileSeedVersion();
 
+const REMEMBER_ME_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+const SESSION_ONLY_TTL_MS = 24 * 60 * 60 * 1000;
+
 interface PersistedAuthState {
   currentUserId: string | null;
-  sessionId?: string | null;
+  sessionId: string | null;
+  rememberMe: boolean;
+  expiresAt: string | null;
 }
 
 interface AuthResult {
   ok: boolean;
-  reason?: 'invalid_credentials' | 'inactive_account';
+  errorMessage?: string;
 }
 
-interface GasAuthRun {
-  withSuccessHandler?: (cb: (res: { ok?: boolean; sessionId?: string }) => void) => GasAuthRun;
-  withFailureHandler?: (cb: () => void) => GasAuthRun;
-  loginUserSession?: (identifier: string, password: string) => void;
-  logoutUserSession?: (sessionId: string) => void;
-}
-
-function getGasRun(): GasAuthRun | undefined {
-  const g = (globalThis as { google?: { script?: { run?: GasAuthRun } } }).google;
-  return g?.script?.run;
-}
-
-interface AuthState {
-  currentUser: UserRecord | null;
+interface AuthStore {
+  currentUserId: string | null;
   sessionId: string | null;
-  pendingSessionId: string | null;
-  isAuthenticated: boolean;
-  login: (identifier: string, password: string, availableUsers?: UserRecord[]) => AuthResult;
-  loginWithServerResult: (user: UserRecord, sessionId: string) => void;
+  expiresAt: string | null;
+  getCurrentUser: () => User | null;
+  login: (identifier: string, password: string, rememberMe?: boolean) => Promise<AuthResult>;
   logout: () => void;
-  refreshUserFromStore: (users: UserRecord[], activeSessionIds?: string[]) => void;
-  hasRole: (roles: UserRole[]) => boolean;
+  register: (payload: {
+    fullName: string;
+    username: string;
+    email: string;
+    phone: string;
+    password: string;
+  }) => Promise<AuthResult>;
+  updateProfile: (patch: {
+    fullName: string;
+    email: string;
+    phone: string;
+    avatarId: string;
+    avatarDataUrl?: string | null;
+  }) => void;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<AuthResult>;
 }
 
-function loadInitialAuth(): { user: UserRecord | null; sessionId: string | null } {
+function readStoredAuthState(): PersistedAuthState {
+  const empty: PersistedAuthState = {
+    currentUserId: null,
+    sessionId: null,
+    rememberMe: false,
+    expiresAt: null,
+  };
+
+  let raw: string | null = null;
   try {
-    const raw = readStorageItem(STORAGE_KEYS.AUTH_STATE);
-    if (!raw) return { user: null, sessionId: null };
-    const parsed = JSON.parse(raw) as PersistedAuthState;
-    if (!parsed.currentUserId) return { user: null, sessionId: null };
+    raw = window.sessionStorage.getItem(STORAGE_KEYS.AUTH_STATE);
+  } catch {
+    raw = null;
+  }
+  if (!raw) {
+    try {
+      raw = window.localStorage.getItem(STORAGE_KEYS.AUTH_STATE);
+    } catch {
+      raw = null;
+    }
+  }
+  if (!raw) return empty;
 
-    const liveUsers = useAppStore.getState().users;
-    const allUsers = isGasEnvironment()
-      ? (Array.isArray(liveUsers) ? liveUsers : [])
-      : (liveUsers && liveUsers.length > 0 ? liveUsers : (usersSeed as UserRecord[]));
-
-    const targetId = String(parsed.currentUserId ?? '');
-    const matched = allUsers.find(
-      (u) => String(u.id ?? '') === targetId && String(u.status ?? '') === 'active'
-    );
+  try {
+    const parsed = JSON.parse(raw) as Partial<PersistedAuthState>;
+    if (!parsed.currentUserId) return empty;
+    if (parsed.expiresAt && new Date(parsed.expiresAt).getTime() <= Date.now()) {
+      removeStorageKey(STORAGE_KEYS.AUTH_STATE);
+      return empty;
+    }
     return {
-      user: matched ?? null,
-      sessionId: matched ? (parsed.sessionId ?? null) : null,
+      currentUserId: parsed.currentUserId,
+      sessionId: parsed.sessionId ?? null,
+      rememberMe: Boolean(parsed.rememberMe),
+      expiresAt: parsed.expiresAt ?? null,
     };
   } catch {
-    return { user: null, sessionId: null };
+    return empty;
   }
 }
 
-const initialAuth = loadInitialAuth();
+const storedAuth = readStoredAuthState();
 
-export const useAuthStore = create<AuthState>((set, get) => ({
-  currentUser: initialAuth.user,
-  sessionId: initialAuth.sessionId,
-  pendingSessionId: null,
-  isAuthenticated: initialAuth.user !== null,
+function persistAuth(state: PersistedAuthState | null): void {
+  if (!state || !state.currentUserId) {
+    removeStorageKey(STORAGE_KEYS.AUTH_STATE);
+    return;
+  }
 
-  login: (identifier, password, availableUsers) => {
-    const normalized = String(identifier ?? '').trim().toLowerCase();
-    const rawPassword = String(password ?? '');
-    const liveUsers = useAppStore.getState().users;
-    const pool = Array.isArray(availableUsers)
-      ? availableUsers
-      : isGasEnvironment()
-        ? (Array.isArray(liveUsers) ? liveUsers : [])
-        : (liveUsers && liveUsers.length > 0 ? liveUsers : (usersSeed as UserRecord[]));
+  if (state.rememberMe) {
+    writeStorageJson<PersistedAuthState>(
+      STORAGE_KEYS.AUTH_STATE,
+      state,
+      [STORAGE_KEYS.AUTH_STATE, STORAGE_KEYS.SEED_VERSION],
+    );
+    return;
+  }
 
-    const matched = pool.find(
+  // rememberMe === false: clear localStorage and persist strictly in sessionStorage
+  try {
+    window.localStorage.removeItem(STORAGE_KEYS.AUTH_STATE);
+  } catch {
+    // Ignore localStorage restrictions
+  }
+  try {
+    window.sessionStorage.setItem(STORAGE_KEYS.AUTH_STATE, JSON.stringify(state));
+  } catch {
+    // Safe fallback if sessionStorage is restricted
+  }
+}
+
+export const useAuthStore = create<AuthStore>((set, get) => ({
+  currentUserId: storedAuth.currentUserId,
+  sessionId: storedAuth.sessionId,
+  expiresAt: storedAuth.expiresAt,
+
+  getCurrentUser: () => {
+    const { currentUserId, expiresAt } = get();
+    if (!currentUserId) return null;
+    if (expiresAt && new Date(expiresAt).getTime() <= Date.now()) {
+      persistAuth(null);
+      set({ currentUserId: null, sessionId: null, expiresAt: null });
+      return null;
+    }
+    const users = useAppStore.getState().users;
+    const user = users.find((u) => u.id === currentUserId) ?? null;
+    if (user && (user.status === 'suspended' || (user.status as string) === 'inactive')) {
+      persistAuth(null);
+      set({ currentUserId: null, sessionId: null, expiresAt: null });
+      return null;
+    }
+    return user;
+  },
+
+  login: async (identifier, password, rememberMe = false) => {
+    const appStore = useAppStore.getState();
+
+    if (hasGasEnvironment()) {
+      const serverRes = await authenticateServerUser(identifier, password, rememberMe);
+      if (!serverRes.ok || !serverRes.user) {
+        const msg =
+          serverRes.errorCode === 'ACCOUNT_SUSPENDED'
+            ? UI.auth.loginErrorSuspended
+            : serverRes.errorCode === 'RATE_LIMITED'
+              ? UI.auth.loginErrorRateLimited
+              : serverRes.errorCode === 'PASSWORD_RESET_REQUIRED'
+                ? UI.auth.loginErrorResetPending
+                : UI.auth.loginErrorInvalid;
+        return { ok: false, errorMessage: msg };
+      }
+
+      appStore.hydrateFromServer({ users: [serverRes.user] });
+      const expiresAt =
+        serverRes.expiresAt ??
+        new Date(Date.now() + (rememberMe ? REMEMBER_ME_TTL_MS : SESSION_ONLY_TTL_MS)).toISOString();
+      const sessionId = serverRes.sessionId ?? `ses-${Date.now()}`;
+
+      persistAuth({
+        currentUserId: serverRes.user.id,
+        sessionId,
+        rememberMe,
+        expiresAt,
+      });
+      set({ currentUserId: serverRes.user.id, sessionId, expiresAt });
+      appStore.addActivityLog(
+        serverRes.user.id,
+        UI.auth.loginButton,
+        'auth',
+        serverRes.user.id,
+        serverRes.user.username,
+      );
+      return { ok: true };
+    }
+
+    // Local non-GAS seed fallback
+    const normalized = identifier.trim().toLowerCase();
+    const matched = appStore.users.find(
       (u) =>
-        (String(u.username ?? '').trim().toLowerCase() === normalized ||
-          String(u.email ?? '').trim().toLowerCase() === normalized) &&
-        String(u.password ?? '') === rawPassword
+        (u.username.toLowerCase() === normalized || u.email.toLowerCase() === normalized) &&
+        u.password === password,
     );
 
     if (!matched) {
-      return { ok: false, reason: 'invalid_credentials' };
+      return { ok: false, errorMessage: UI.auth.loginErrorInvalid };
     }
 
-    if (String(matched.status ?? '') !== 'active') {
-      return { ok: false, reason: 'inactive_account' };
+    if (matched.status === 'suspended') {
+      return { ok: false, errorMessage: UI.auth.loginErrorSuspended };
     }
 
-    const updatedUser: UserRecord = {
-      ...matched,
-      lastLoginAt: new Date().toISOString(),
-    };
+    const ttlMs = rememberMe ? REMEMBER_ME_TTL_MS : SESSION_ONLY_TTL_MS;
+    const expiresAt = new Date(Date.now() + ttlMs).toISOString();
+    const sessionId = `ses-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
-    const localSessionId = `sess-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-    const payload: PersistedAuthState = {
-      currentUserId: String(updatedUser.id),
-      sessionId: localSessionId,
-    };
-    writeStorageItem(STORAGE_KEYS.AUTH_STATE, JSON.stringify(payload), false);
-
-    set({
-      currentUser: updatedUser,
-      sessionId: localSessionId,
-      pendingSessionId: localSessionId,
-      isAuthenticated: true,
+    persistAuth({
+      currentUserId: matched.id,
+      sessionId,
+      rememberMe,
+      expiresAt,
     });
-
-    try {
-      const run = getGasRun();
-      if (run?.loginUserSession) {
-        const withSuccess = run.withSuccessHandler
-          ? run.withSuccessHandler((res) => {
-              if (res?.ok && res.sessionId) {
-                const nextPayload: PersistedAuthState = {
-                  currentUserId: String(updatedUser.id),
-                  sessionId: res.sessionId,
-                };
-                writeStorageItem(STORAGE_KEYS.AUTH_STATE, JSON.stringify(nextPayload), false);
-                set({ sessionId: res.sessionId, pendingSessionId: null });
-              } else {
-                set({ pendingSessionId: null });
-              }
-            })
-          : run;
-        const withFailure = withSuccess.withFailureHandler
-          ? withSuccess.withFailureHandler(() => {
-              set({ pendingSessionId: null });
-            })
-          : withSuccess;
-        withFailure.loginUserSession?.(identifier, password);
-      } else {
-        set({ pendingSessionId: null });
-      }
-    } catch {
-      set({ pendingSessionId: null });
-    }
-
+    set({ currentUserId: matched.id, sessionId, expiresAt });
+    createServerSession(matched.id, sessionId, expiresAt);
+    appStore.addActivityLog(matched.id, UI.auth.loginButton, 'auth', matched.id, matched.username);
     return { ok: true };
   },
 
-  loginWithServerResult: (user, sessionId) => {
-    const payload: PersistedAuthState = {
-      currentUserId: String(user.id),
-      sessionId,
-    };
-    writeStorageItem(STORAGE_KEYS.AUTH_STATE, JSON.stringify(payload), false);
-    set({
-      currentUser: user,
-      sessionId,
-      pendingSessionId: null,
-      isAuthenticated: true,
-    });
-  },
-
   logout: () => {
-    const activeSessionId = get().sessionId;
-    removeStorageItem(STORAGE_KEYS.AUTH_STATE);
-    removeStorageItem(STORAGE_KEYS.APP_STATE);
-    clearProtectedImageCache();
-    useUiStore.getState().setMobileSidebarOpen(false);
-    set({
-      currentUser: null,
-      sessionId: null,
-      pendingSessionId: null,
-      isAuthenticated: false,
+    const { currentUserId: uid, sessionId } = get();
+    if (uid) {
+      useAppStore.getState().addActivityLog(uid, UI.navigation.logout, 'auth', uid, uid);
+      revokeServerSession(sessionId ?? '', uid);
+    }
+    persistAuth(null);
+    useUiStore.getState().setSidebarOpen(false);
+    set({ currentUserId: null, sessionId: null, expiresAt: null });
+  },
+
+  register: async (payload) => {
+    const appStore = useAppStore.getState();
+
+    if (hasGasEnvironment()) {
+      const serverRes = await registerServerUser(payload);
+      if (!serverRes.ok || !serverRes.user) {
+        const msg =
+          serverRes.errorCode === 'DUPLICATE_USERNAME'
+            ? UI.auth.registerDuplicateUsername
+            : serverRes.errorCode === 'DUPLICATE_EMAIL'
+              ? UI.auth.registerDuplicateEmail
+              : serverRes.errorCode === 'WEAK_PASSWORD'
+                ? UI.auth.setup.passwordPolicyHint
+                : UI.common.errorGeneric;
+        return { ok: false, errorMessage: msg };
+      }
+      appStore.hydrateFromServer({ users: [serverRes.user] });
+      appStore.addActivityLog(
+        serverRes.user.id,
+        UI.auth.registerButton,
+        'user',
+        serverRes.user.id,
+        serverRes.user.username,
+      );
+      return { ok: true };
+    }
+
+    // Local non-GAS seed fallback
+    const usernameExists = appStore.users.some(
+      (u) => u.username.toLowerCase() === payload.username.trim().toLowerCase(),
+    );
+    if (usernameExists) {
+      return { ok: false, errorMessage: UI.auth.registerDuplicateUsername };
+    }
+
+    const emailExists = appStore.users.some(
+      (u) => u.email.toLowerCase() === payload.email.trim().toLowerCase(),
+    );
+    if (emailExists) {
+      return { ok: false, errorMessage: UI.auth.registerDuplicateEmail };
+    }
+
+    const created = appStore.addUser({
+      fullName: payload.fullName.trim(),
+      username: payload.username.trim().toLowerCase(),
+      email: payload.email.trim().toLowerCase(),
+      phone: payload.phone.replace(/[\s-]/g, ''),
+      password: payload.password,
+      role: 'student',
+      status: 'active',
+      avatarId: 'avatar-01',
+      mustChangePassword: false,
     });
-    try {
-      const run = getGasRun();
-      if (activeSessionId && run?.logoutUserSession) {
-        run.logoutUserSession(activeSessionId);
-      }
-    } catch {
-      // Ignore
-    }
+
+    appStore.addActivityLog(
+      created.id,
+      UI.auth.registerButton,
+      'user',
+      created.id,
+      created.username,
+    );
+    return { ok: true };
   },
 
-  refreshUserFromStore: (users, activeSessionIds) => {
-    const current = get().currentUser;
-    if (!current) return;
-
-    if (!Array.isArray(users) || users.length === 0) {
-      if (isGasEnvironment()) {
-        get().logout();
-      }
-      return;
-    }
-
-    const currentId = String(current.id ?? '');
-    const fresh = users.find((u) => String(u.id ?? '') === currentId);
-    if (!fresh || String(fresh.status ?? '') !== 'active') {
-      get().logout();
-      return;
-    }
-
-    const activeSid = get().sessionId;
-    const pendingSid = get().pendingSessionId;
-    if (
-      isGasEnvironment() &&
-      Array.isArray(activeSessionIds) &&
-      activeSid &&
-      activeSid !== pendingSid &&
-      !activeSessionIds.includes(activeSid)
-    ) {
-      get().logout();
-      return;
-    }
-
-    set({ currentUser: fresh });
+  updateProfile: (patch) => {
+    const uid = get().currentUserId;
+    if (!uid) return;
+    useAppStore.getState().updateUser(uid, patch);
   },
 
-  hasRole: (roles) => {
-    const user = get().currentUser;
-    if (!user) return false;
-    return roles.includes(user.role);
+  changePassword: async (currentPassword, newPassword) => {
+    const user = get().getCurrentUser();
+    if (!user) return { ok: false, errorMessage: UI.common.errorGeneric };
+
+    if (hasGasEnvironment()) {
+      const activeSid = get().sessionId ?? undefined;
+      const serverRes = await changeServerUserPassword(
+        user.id,
+        currentPassword,
+        newPassword,
+        activeSid,
+      );
+      if (!serverRes.ok) {
+        const msg =
+          serverRes.errorCode === 'WRONG_CURRENT_PASSWORD'
+            ? UI.profile.wrongCurrentPassword
+            : serverRes.errorCode === 'WEAK_PASSWORD'
+              ? UI.auth.setup.passwordPolicyHint
+              : UI.common.errorGeneric;
+        return { ok: false, errorMessage: msg };
+      }
+      useAppStore.getState().updateUser(user.id, { mustChangePassword: false });
+      return { ok: true };
+    }
+
+    if (user.password !== currentPassword) {
+      return { ok: false, errorMessage: UI.profile.wrongCurrentPassword };
+    }
+    useAppStore.getState().updateUser(user.id, { password: newPassword });
+    return { ok: true };
   },
 }));
+
+registerSessionLifecycleHandlers(
+  () => useAuthStore.getState().sessionId,
+  () => {
+    persistAuth(null);
+    useUiStore.getState().setSidebarOpen(false);
+    useAuthStore.setState({ currentUserId: null, sessionId: null, expiresAt: null });
+  },
+  () => useAuthStore.getState().currentUserId,
+);

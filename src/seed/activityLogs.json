@@ -1,0 +1,4097 @@
+[
+  {
+    "id": "log-0001",
+    "userId": "usr-std-11",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0091",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-09-23T01:48:00+07:00"
+  },
+  {
+    "id": "log-0002",
+    "userId": "usr-std-29",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-091",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-09-23T01:48:00+07:00"
+  },
+  {
+    "id": "log-0003",
+    "userId": "usr-std-19",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-091",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-09-23T01:48:00+07:00"
+  },
+  {
+    "id": "log-0004",
+    "userId": "usr-std-11",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0091",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-09-23T01:48:00+07:00"
+  },
+  {
+    "id": "log-0005",
+    "userId": "usr-std-28",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-091",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-09-23T01:48:00+07:00"
+  },
+  {
+    "id": "log-0006",
+    "userId": "usr-std-16",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-090",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-09-23T20:43:00+07:00"
+  },
+  {
+    "id": "log-0007",
+    "userId": "usr-std-18",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-090",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-09-23T20:43:00+07:00"
+  },
+  {
+    "id": "log-0008",
+    "userId": "usr-std-07",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-090",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-09-23T20:43:00+07:00"
+  },
+  {
+    "id": "log-0009",
+    "userId": "usr-std-25",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-25",
+    "details": "ผู้ใช้ student25 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-09-23T20:43:00+07:00"
+  },
+  {
+    "id": "log-0010",
+    "userId": "usr-adm-01",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0090",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-09-23T20:43:00+07:00"
+  },
+  {
+    "id": "log-0011",
+    "userId": "usr-std-26",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0089",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-09-24T21:11:00+07:00"
+  },
+  {
+    "id": "log-0012",
+    "userId": "usr-std-16",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0089",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-09-24T21:11:00+07:00"
+  },
+  {
+    "id": "log-0013",
+    "userId": "usr-adm-01",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0089",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-09-24T21:11:00+07:00"
+  },
+  {
+    "id": "log-0014",
+    "userId": "usr-std-11",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-089",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-09-24T21:11:00+07:00"
+  },
+  {
+    "id": "log-0015",
+    "userId": "usr-tch-02",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-089",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-09-24T21:11:00+07:00"
+  },
+  {
+    "id": "log-0016",
+    "userId": "usr-std-02",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-02",
+    "details": "ผู้ใช้ student02 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-09-25T20:53:00+07:00"
+  },
+  {
+    "id": "log-0017",
+    "userId": "usr-std-26",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0088",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-09-25T20:53:00+07:00"
+  },
+  {
+    "id": "log-0018",
+    "userId": "usr-std-05",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-05",
+    "details": "ผู้ใช้ student05 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-09-25T20:53:00+07:00"
+  },
+  {
+    "id": "log-0019",
+    "userId": "usr-adm-01",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0088",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-09-25T20:53:00+07:00"
+  },
+  {
+    "id": "log-0020",
+    "userId": "usr-tch-08",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-088",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-09-25T20:53:00+07:00"
+  },
+  {
+    "id": "log-0021",
+    "userId": "usr-tch-05",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-087",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-09-27T04:56:00+07:00"
+  },
+  {
+    "id": "log-0022",
+    "userId": "usr-std-04",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-087",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-09-27T04:56:00+07:00"
+  },
+  {
+    "id": "log-0023",
+    "userId": "usr-tch-07",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-tch-07",
+    "details": "ผู้ใช้ teacher07 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-09-27T04:56:00+07:00"
+  },
+  {
+    "id": "log-0024",
+    "userId": "usr-std-14",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-087",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-09-27T04:56:00+07:00"
+  },
+  {
+    "id": "log-0025",
+    "userId": "usr-std-28",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0087",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-09-27T04:56:00+07:00"
+  },
+  {
+    "id": "log-0026",
+    "userId": "usr-std-08",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-086",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-09-28T00:41:00+07:00"
+  },
+  {
+    "id": "log-0027",
+    "userId": "usr-std-19",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-086",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-09-28T00:41:00+07:00"
+  },
+  {
+    "id": "log-0028",
+    "userId": "usr-adm-01",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0086",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-09-28T00:41:00+07:00"
+  },
+  {
+    "id": "log-0029",
+    "userId": "usr-std-15",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-15",
+    "details": "ผู้ใช้ student15 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-09-28T00:41:00+07:00"
+  },
+  {
+    "id": "log-0030",
+    "userId": "usr-std-30",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-086",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-09-28T00:41:00+07:00"
+  },
+  {
+    "id": "log-0031",
+    "userId": "usr-tch-08",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-085",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-09-29T02:46:00+07:00"
+  },
+  {
+    "id": "log-0032",
+    "userId": "usr-std-20",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-085",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-09-29T02:46:00+07:00"
+  },
+  {
+    "id": "log-0033",
+    "userId": "usr-std-11",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-11",
+    "details": "ผู้ใช้ student11 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-09-29T02:46:00+07:00"
+  },
+  {
+    "id": "log-0034",
+    "userId": "usr-std-09",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0085",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-09-29T02:46:00+07:00"
+  },
+  {
+    "id": "log-0035",
+    "userId": "usr-tch-03",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-085",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-09-29T02:46:00+07:00"
+  },
+  {
+    "id": "log-0036",
+    "userId": "usr-std-26",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-26",
+    "details": "ผู้ใช้ student26 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-09-29T22:36:00+07:00"
+  },
+  {
+    "id": "log-0037",
+    "userId": "usr-tch-02",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-tch-02",
+    "details": "ผู้ใช้ teacher02 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-09-29T22:36:00+07:00"
+  },
+  {
+    "id": "log-0038",
+    "userId": "usr-tch-06",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-tch-06",
+    "details": "ผู้ใช้ teacher06 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-09-29T22:36:00+07:00"
+  },
+  {
+    "id": "log-0039",
+    "userId": "usr-std-13",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-13",
+    "details": "ผู้ใช้ student13 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-09-29T22:36:00+07:00"
+  },
+  {
+    "id": "log-0040",
+    "userId": "usr-std-02",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0084",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-09-29T22:36:00+07:00"
+  },
+  {
+    "id": "log-0041",
+    "userId": "usr-std-07",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-07",
+    "details": "ผู้ใช้ student07 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-09-30T23:09:00+07:00"
+  },
+  {
+    "id": "log-0042",
+    "userId": "usr-tch-01",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0083",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-09-30T23:09:00+07:00"
+  },
+  {
+    "id": "log-0043",
+    "userId": "usr-tch-06",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0083",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-09-30T23:09:00+07:00"
+  },
+  {
+    "id": "log-0044",
+    "userId": "usr-adm-01",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-adm-01",
+    "details": "ผู้ใช้ admin01 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-09-30T23:09:00+07:00"
+  },
+  {
+    "id": "log-0045",
+    "userId": "usr-std-06",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-083",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-09-30T23:09:00+07:00"
+  },
+  {
+    "id": "log-0046",
+    "userId": "usr-tch-02",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-tch-02",
+    "details": "ผู้ใช้ teacher02 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-02T03:15:00+07:00"
+  },
+  {
+    "id": "log-0047",
+    "userId": "usr-std-02",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-082",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-10-02T03:15:00+07:00"
+  },
+  {
+    "id": "log-0048",
+    "userId": "usr-std-30",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0082",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-10-02T03:15:00+07:00"
+  },
+  {
+    "id": "log-0049",
+    "userId": "usr-std-06",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-06",
+    "details": "ผู้ใช้ student06 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-02T03:15:00+07:00"
+  },
+  {
+    "id": "log-0050",
+    "userId": "usr-std-21",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0082",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-10-02T03:15:00+07:00"
+  },
+  {
+    "id": "log-0051",
+    "userId": "usr-std-12",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-081",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-10-03T02:28:00+07:00"
+  },
+  {
+    "id": "log-0052",
+    "userId": "usr-std-31",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-31",
+    "details": "ผู้ใช้ student31 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-03T02:28:00+07:00"
+  },
+  {
+    "id": "log-0053",
+    "userId": "usr-std-19",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-081",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-10-03T02:28:00+07:00"
+  },
+  {
+    "id": "log-0054",
+    "userId": "usr-std-04",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-081",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-10-03T02:28:00+07:00"
+  },
+  {
+    "id": "log-0055",
+    "userId": "usr-tch-06",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0081",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-10-03T02:28:00+07:00"
+  },
+  {
+    "id": "log-0056",
+    "userId": "usr-tch-02",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-080",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-10-03T23:24:00+07:00"
+  },
+  {
+    "id": "log-0057",
+    "userId": "usr-std-02",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-02",
+    "details": "ผู้ใช้ student02 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-03T23:24:00+07:00"
+  },
+  {
+    "id": "log-0058",
+    "userId": "usr-tch-06",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0080",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-10-03T23:24:00+07:00"
+  },
+  {
+    "id": "log-0059",
+    "userId": "usr-std-27",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-27",
+    "details": "ผู้ใช้ student27 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-03T23:24:00+07:00"
+  },
+  {
+    "id": "log-0060",
+    "userId": "usr-std-26",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-080",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-10-03T23:24:00+07:00"
+  },
+  {
+    "id": "log-0061",
+    "userId": "usr-std-10",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-079",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-10-05T04:02:00+07:00"
+  },
+  {
+    "id": "log-0062",
+    "userId": "usr-std-20",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0079",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-10-05T04:02:00+07:00"
+  },
+  {
+    "id": "log-0063",
+    "userId": "usr-std-06",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-06",
+    "details": "ผู้ใช้ student06 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-05T04:02:00+07:00"
+  },
+  {
+    "id": "log-0064",
+    "userId": "usr-std-01",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0079",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-10-05T04:02:00+07:00"
+  },
+  {
+    "id": "log-0065",
+    "userId": "usr-std-16",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0079",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-10-05T04:02:00+07:00"
+  },
+  {
+    "id": "log-0066",
+    "userId": "usr-tch-04",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0078",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-10-06T01:36:00+07:00"
+  },
+  {
+    "id": "log-0067",
+    "userId": "usr-std-24",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0078",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-10-06T01:36:00+07:00"
+  },
+  {
+    "id": "log-0068",
+    "userId": "usr-tch-07",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-078",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-10-06T01:36:00+07:00"
+  },
+  {
+    "id": "log-0069",
+    "userId": "usr-std-07",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-07",
+    "details": "ผู้ใช้ student07 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-06T01:36:00+07:00"
+  },
+  {
+    "id": "log-0070",
+    "userId": "usr-std-19",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-078",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-10-06T01:36:00+07:00"
+  },
+  {
+    "id": "log-0071",
+    "userId": "usr-std-02",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-02",
+    "details": "ผู้ใช้ student02 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-07T03:16:00+07:00"
+  },
+  {
+    "id": "log-0072",
+    "userId": "usr-std-27",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0077",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-10-07T03:16:00+07:00"
+  },
+  {
+    "id": "log-0073",
+    "userId": "usr-std-31",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0077",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-10-07T03:16:00+07:00"
+  },
+  {
+    "id": "log-0074",
+    "userId": "usr-std-15",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-077",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-10-07T03:16:00+07:00"
+  },
+  {
+    "id": "log-0075",
+    "userId": "usr-std-21",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-077",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-10-07T03:16:00+07:00"
+  },
+  {
+    "id": "log-0076",
+    "userId": "usr-std-29",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-076",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-10-07T20:09:00+07:00"
+  },
+  {
+    "id": "log-0077",
+    "userId": "usr-std-24",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-24",
+    "details": "ผู้ใช้ student24 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-07T20:09:00+07:00"
+  },
+  {
+    "id": "log-0078",
+    "userId": "usr-std-23",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-23",
+    "details": "ผู้ใช้ student23 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-07T20:09:00+07:00"
+  },
+  {
+    "id": "log-0079",
+    "userId": "usr-adm-03",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-076",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-10-07T20:09:00+07:00"
+  },
+  {
+    "id": "log-0080",
+    "userId": "usr-tch-03",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0076",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-10-07T20:09:00+07:00"
+  },
+  {
+    "id": "log-0081",
+    "userId": "usr-std-19",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-19",
+    "details": "ผู้ใช้ student19 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-08T20:23:00+07:00"
+  },
+  {
+    "id": "log-0082",
+    "userId": "usr-std-22",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0075",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-10-08T20:23:00+07:00"
+  },
+  {
+    "id": "log-0083",
+    "userId": "usr-std-24",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0075",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-10-08T20:23:00+07:00"
+  },
+  {
+    "id": "log-0084",
+    "userId": "usr-adm-01",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0075",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-10-08T20:23:00+07:00"
+  },
+  {
+    "id": "log-0085",
+    "userId": "usr-std-08",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0075",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-10-08T20:23:00+07:00"
+  },
+  {
+    "id": "log-0086",
+    "userId": "usr-std-11",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-074",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-10-10T04:18:00+07:00"
+  },
+  {
+    "id": "log-0087",
+    "userId": "usr-std-21",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-21",
+    "details": "ผู้ใช้ student21 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-10T04:18:00+07:00"
+  },
+  {
+    "id": "log-0088",
+    "userId": "usr-std-09",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-09",
+    "details": "ผู้ใช้ student09 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-10T04:18:00+07:00"
+  },
+  {
+    "id": "log-0089",
+    "userId": "usr-std-19",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0074",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-10-10T04:18:00+07:00"
+  },
+  {
+    "id": "log-0090",
+    "userId": "usr-tch-06",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0074",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-10-10T04:18:00+07:00"
+  },
+  {
+    "id": "log-0091",
+    "userId": "usr-std-07",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-07",
+    "details": "ผู้ใช้ student07 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-10T22:48:00+07:00"
+  },
+  {
+    "id": "log-0092",
+    "userId": "usr-std-12",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0073",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-10-10T22:48:00+07:00"
+  },
+  {
+    "id": "log-0093",
+    "userId": "usr-std-31",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-073",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-10-10T22:48:00+07:00"
+  },
+  {
+    "id": "log-0094",
+    "userId": "usr-std-14",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-14",
+    "details": "ผู้ใช้ student14 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-10T22:48:00+07:00"
+  },
+  {
+    "id": "log-0095",
+    "userId": "usr-tch-06",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-073",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-10-10T22:48:00+07:00"
+  },
+  {
+    "id": "log-0096",
+    "userId": "usr-std-20",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-072",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-10-11T21:14:00+07:00"
+  },
+  {
+    "id": "log-0097",
+    "userId": "usr-std-22",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-072",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-10-11T21:14:00+07:00"
+  },
+  {
+    "id": "log-0098",
+    "userId": "usr-std-30",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0072",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-10-11T21:14:00+07:00"
+  },
+  {
+    "id": "log-0099",
+    "userId": "usr-std-18",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-072",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-10-11T21:14:00+07:00"
+  },
+  {
+    "id": "log-0100",
+    "userId": "usr-std-31",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0072",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-10-11T21:14:00+07:00"
+  },
+  {
+    "id": "log-0101",
+    "userId": "usr-std-03",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-03",
+    "details": "ผู้ใช้ student03 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-12T22:07:00+07:00"
+  },
+  {
+    "id": "log-0102",
+    "userId": "usr-std-13",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-13",
+    "details": "ผู้ใช้ student13 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-12T22:07:00+07:00"
+  },
+  {
+    "id": "log-0103",
+    "userId": "usr-adm-01",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-adm-01",
+    "details": "ผู้ใช้ admin01 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-12T22:07:00+07:00"
+  },
+  {
+    "id": "log-0104",
+    "userId": "usr-std-12",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-071",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-10-12T22:07:00+07:00"
+  },
+  {
+    "id": "log-0105",
+    "userId": "usr-std-03",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0071",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-10-12T22:07:00+07:00"
+  },
+  {
+    "id": "log-0106",
+    "userId": "usr-adm-02",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-adm-02",
+    "details": "ผู้ใช้ admin02 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-13T20:09:00+07:00"
+  },
+  {
+    "id": "log-0107",
+    "userId": "usr-tch-01",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-tch-01",
+    "details": "ผู้ใช้ teacher01 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-13T20:09:00+07:00"
+  },
+  {
+    "id": "log-0108",
+    "userId": "usr-std-06",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-06",
+    "details": "ผู้ใช้ student06 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-13T20:09:00+07:00"
+  },
+  {
+    "id": "log-0109",
+    "userId": "usr-adm-01",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-adm-01",
+    "details": "ผู้ใช้ admin01 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-13T20:09:00+07:00"
+  },
+  {
+    "id": "log-0110",
+    "userId": "usr-std-06",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0070",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-10-13T20:09:00+07:00"
+  },
+  {
+    "id": "log-0111",
+    "userId": "usr-std-06",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-069",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-10-15T00:41:00+07:00"
+  },
+  {
+    "id": "log-0112",
+    "userId": "usr-std-24",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-069",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-10-15T00:41:00+07:00"
+  },
+  {
+    "id": "log-0113",
+    "userId": "usr-tch-05",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0069",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-10-15T00:41:00+07:00"
+  },
+  {
+    "id": "log-0114",
+    "userId": "usr-std-16",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-16",
+    "details": "ผู้ใช้ student16 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-15T00:41:00+07:00"
+  },
+  {
+    "id": "log-0115",
+    "userId": "usr-std-13",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0069",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-10-15T00:41:00+07:00"
+  },
+  {
+    "id": "log-0116",
+    "userId": "usr-std-24",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0068",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-10-15T23:38:00+07:00"
+  },
+  {
+    "id": "log-0117",
+    "userId": "usr-std-18",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0068",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-10-15T23:38:00+07:00"
+  },
+  {
+    "id": "log-0118",
+    "userId": "usr-adm-03",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-068",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-10-15T23:38:00+07:00"
+  },
+  {
+    "id": "log-0119",
+    "userId": "usr-std-10",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-10",
+    "details": "ผู้ใช้ student10 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-15T23:38:00+07:00"
+  },
+  {
+    "id": "log-0120",
+    "userId": "usr-std-28",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-28",
+    "details": "ผู้ใช้ student28 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-15T23:38:00+07:00"
+  },
+  {
+    "id": "log-0121",
+    "userId": "usr-tch-08",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0067",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-10-16T21:35:00+07:00"
+  },
+  {
+    "id": "log-0122",
+    "userId": "usr-std-11",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0067",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-10-16T21:35:00+07:00"
+  },
+  {
+    "id": "log-0123",
+    "userId": "usr-std-08",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-08",
+    "details": "ผู้ใช้ student08 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-16T21:35:00+07:00"
+  },
+  {
+    "id": "log-0124",
+    "userId": "usr-std-29",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-067",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-10-16T21:35:00+07:00"
+  },
+  {
+    "id": "log-0125",
+    "userId": "usr-std-08",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-067",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-10-16T21:35:00+07:00"
+  },
+  {
+    "id": "log-0126",
+    "userId": "usr-std-03",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-03",
+    "details": "ผู้ใช้ student03 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-17T21:11:00+07:00"
+  },
+  {
+    "id": "log-0127",
+    "userId": "usr-std-26",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-26",
+    "details": "ผู้ใช้ student26 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-17T21:11:00+07:00"
+  },
+  {
+    "id": "log-0128",
+    "userId": "usr-std-09",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0066",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-10-17T21:11:00+07:00"
+  },
+  {
+    "id": "log-0129",
+    "userId": "usr-std-19",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-19",
+    "details": "ผู้ใช้ student19 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-17T21:11:00+07:00"
+  },
+  {
+    "id": "log-0130",
+    "userId": "usr-std-09",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-066",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-10-17T21:11:00+07:00"
+  },
+  {
+    "id": "log-0131",
+    "userId": "usr-tch-07",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-tch-07",
+    "details": "ผู้ใช้ teacher07 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-19T02:43:00+07:00"
+  },
+  {
+    "id": "log-0132",
+    "userId": "usr-std-02",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0065",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-10-19T02:43:00+07:00"
+  },
+  {
+    "id": "log-0133",
+    "userId": "usr-std-23",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-23",
+    "details": "ผู้ใช้ student23 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-19T02:43:00+07:00"
+  },
+  {
+    "id": "log-0134",
+    "userId": "usr-tch-06",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-tch-06",
+    "details": "ผู้ใช้ teacher06 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-19T02:43:00+07:00"
+  },
+  {
+    "id": "log-0135",
+    "userId": "usr-std-08",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-08",
+    "details": "ผู้ใช้ student08 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-19T02:43:00+07:00"
+  },
+  {
+    "id": "log-0136",
+    "userId": "usr-std-26",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-26",
+    "details": "ผู้ใช้ student26 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-19T20:12:00+07:00"
+  },
+  {
+    "id": "log-0137",
+    "userId": "usr-std-24",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0064",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-10-19T20:12:00+07:00"
+  },
+  {
+    "id": "log-0138",
+    "userId": "usr-std-28",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0064",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-10-19T20:12:00+07:00"
+  },
+  {
+    "id": "log-0139",
+    "userId": "usr-std-01",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-01",
+    "details": "ผู้ใช้ student01 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-19T20:12:00+07:00"
+  },
+  {
+    "id": "log-0140",
+    "userId": "usr-tch-07",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-064",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-10-19T20:12:00+07:00"
+  },
+  {
+    "id": "log-0141",
+    "userId": "usr-std-11",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0063",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-10-20T21:42:00+07:00"
+  },
+  {
+    "id": "log-0142",
+    "userId": "usr-std-09",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-09",
+    "details": "ผู้ใช้ student09 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-20T21:42:00+07:00"
+  },
+  {
+    "id": "log-0143",
+    "userId": "usr-std-26",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-063",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-10-20T21:42:00+07:00"
+  },
+  {
+    "id": "log-0144",
+    "userId": "usr-std-08",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-063",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-10-20T21:42:00+07:00"
+  },
+  {
+    "id": "log-0145",
+    "userId": "usr-tch-06",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-tch-06",
+    "details": "ผู้ใช้ teacher06 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-20T21:42:00+07:00"
+  },
+  {
+    "id": "log-0146",
+    "userId": "usr-std-28",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0062",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-10-22T05:56:00+07:00"
+  },
+  {
+    "id": "log-0147",
+    "userId": "usr-std-15",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0062",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-10-22T05:56:00+07:00"
+  },
+  {
+    "id": "log-0148",
+    "userId": "usr-std-06",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0062",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-10-22T05:56:00+07:00"
+  },
+  {
+    "id": "log-0149",
+    "userId": "usr-std-20",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-20",
+    "details": "ผู้ใช้ student20 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-22T05:56:00+07:00"
+  },
+  {
+    "id": "log-0150",
+    "userId": "usr-std-24",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-24",
+    "details": "ผู้ใช้ student24 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-22T05:56:00+07:00"
+  },
+  {
+    "id": "log-0151",
+    "userId": "usr-adm-01",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-061",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-10-23T05:51:00+07:00"
+  },
+  {
+    "id": "log-0152",
+    "userId": "usr-tch-01",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-061",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-10-23T05:51:00+07:00"
+  },
+  {
+    "id": "log-0153",
+    "userId": "usr-adm-02",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-adm-02",
+    "details": "ผู้ใช้ admin02 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-23T05:51:00+07:00"
+  },
+  {
+    "id": "log-0154",
+    "userId": "usr-std-22",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-061",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-10-23T05:51:00+07:00"
+  },
+  {
+    "id": "log-0155",
+    "userId": "usr-std-31",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-061",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-10-23T05:51:00+07:00"
+  },
+  {
+    "id": "log-0156",
+    "userId": "usr-std-27",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-27",
+    "details": "ผู้ใช้ student27 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-23T23:26:00+07:00"
+  },
+  {
+    "id": "log-0157",
+    "userId": "usr-std-24",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0060",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-10-23T23:26:00+07:00"
+  },
+  {
+    "id": "log-0158",
+    "userId": "usr-std-22",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-060",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-10-23T23:26:00+07:00"
+  },
+  {
+    "id": "log-0159",
+    "userId": "usr-tch-06",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-060",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-10-23T23:26:00+07:00"
+  },
+  {
+    "id": "log-0160",
+    "userId": "usr-std-25",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0060",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-10-23T23:26:00+07:00"
+  },
+  {
+    "id": "log-0161",
+    "userId": "usr-adm-03",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-adm-03",
+    "details": "ผู้ใช้ admin03 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-25T05:42:00+07:00"
+  },
+  {
+    "id": "log-0162",
+    "userId": "usr-std-14",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-14",
+    "details": "ผู้ใช้ student14 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-25T05:42:00+07:00"
+  },
+  {
+    "id": "log-0163",
+    "userId": "usr-std-26",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0059",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-10-25T05:42:00+07:00"
+  },
+  {
+    "id": "log-0164",
+    "userId": "usr-std-30",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-30",
+    "details": "ผู้ใช้ student30 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-25T05:42:00+07:00"
+  },
+  {
+    "id": "log-0165",
+    "userId": "usr-std-24",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0059",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-10-25T05:42:00+07:00"
+  },
+  {
+    "id": "log-0166",
+    "userId": "usr-std-11",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-058",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-10-25T23:43:00+07:00"
+  },
+  {
+    "id": "log-0167",
+    "userId": "usr-std-01",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-01",
+    "details": "ผู้ใช้ student01 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-25T23:43:00+07:00"
+  },
+  {
+    "id": "log-0168",
+    "userId": "usr-std-20",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-058",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-10-25T23:43:00+07:00"
+  },
+  {
+    "id": "log-0169",
+    "userId": "usr-adm-03",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0058",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-10-25T23:43:00+07:00"
+  },
+  {
+    "id": "log-0170",
+    "userId": "usr-std-26",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-26",
+    "details": "ผู้ใช้ student26 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-25T23:43:00+07:00"
+  },
+  {
+    "id": "log-0171",
+    "userId": "usr-std-15",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-15",
+    "details": "ผู้ใช้ student15 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-27T00:10:00+07:00"
+  },
+  {
+    "id": "log-0172",
+    "userId": "usr-std-21",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-21",
+    "details": "ผู้ใช้ student21 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-27T00:10:00+07:00"
+  },
+  {
+    "id": "log-0173",
+    "userId": "usr-std-27",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-057",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-10-27T00:10:00+07:00"
+  },
+  {
+    "id": "log-0174",
+    "userId": "usr-tch-08",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-tch-08",
+    "details": "ผู้ใช้ teacher08 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-27T00:10:00+07:00"
+  },
+  {
+    "id": "log-0175",
+    "userId": "usr-std-27",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-27",
+    "details": "ผู้ใช้ student27 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-27T00:10:00+07:00"
+  },
+  {
+    "id": "log-0176",
+    "userId": "usr-std-05",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0056",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-10-27T20:30:00+07:00"
+  },
+  {
+    "id": "log-0177",
+    "userId": "usr-std-21",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-21",
+    "details": "ผู้ใช้ student21 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-27T20:30:00+07:00"
+  },
+  {
+    "id": "log-0178",
+    "userId": "usr-std-09",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-056",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-10-27T20:30:00+07:00"
+  },
+  {
+    "id": "log-0179",
+    "userId": "usr-tch-05",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0056",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-10-27T20:30:00+07:00"
+  },
+  {
+    "id": "log-0180",
+    "userId": "usr-tch-01",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0056",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-10-27T20:30:00+07:00"
+  },
+  {
+    "id": "log-0181",
+    "userId": "usr-std-18",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-18",
+    "details": "ผู้ใช้ student18 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-29T04:30:00+07:00"
+  },
+  {
+    "id": "log-0182",
+    "userId": "usr-std-18",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-18",
+    "details": "ผู้ใช้ student18 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-29T04:30:00+07:00"
+  },
+  {
+    "id": "log-0183",
+    "userId": "usr-std-08",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-055",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-10-29T04:30:00+07:00"
+  },
+  {
+    "id": "log-0184",
+    "userId": "usr-std-25",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0055",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-10-29T04:30:00+07:00"
+  },
+  {
+    "id": "log-0185",
+    "userId": "usr-std-26",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-26",
+    "details": "ผู้ใช้ student26 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-29T04:30:00+07:00"
+  },
+  {
+    "id": "log-0186",
+    "userId": "usr-std-08",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-054",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-10-30T04:57:00+07:00"
+  },
+  {
+    "id": "log-0187",
+    "userId": "usr-std-11",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-11",
+    "details": "ผู้ใช้ student11 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-30T04:57:00+07:00"
+  },
+  {
+    "id": "log-0188",
+    "userId": "usr-std-22",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-22",
+    "details": "ผู้ใช้ student22 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-30T04:57:00+07:00"
+  },
+  {
+    "id": "log-0189",
+    "userId": "usr-tch-06",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-054",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-10-30T04:57:00+07:00"
+  },
+  {
+    "id": "log-0190",
+    "userId": "usr-tch-06",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-tch-06",
+    "details": "ผู้ใช้ teacher06 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-30T04:57:00+07:00"
+  },
+  {
+    "id": "log-0191",
+    "userId": "usr-std-10",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0053",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-10-30T23:11:00+07:00"
+  },
+  {
+    "id": "log-0192",
+    "userId": "usr-std-16",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-053",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-10-30T23:11:00+07:00"
+  },
+  {
+    "id": "log-0193",
+    "userId": "usr-adm-02",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0053",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-10-30T23:11:00+07:00"
+  },
+  {
+    "id": "log-0194",
+    "userId": "usr-std-22",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-053",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-10-30T23:11:00+07:00"
+  },
+  {
+    "id": "log-0195",
+    "userId": "usr-std-11",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-11",
+    "details": "ผู้ใช้ student11 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-10-30T23:11:00+07:00"
+  },
+  {
+    "id": "log-0196",
+    "userId": "usr-std-06",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-06",
+    "details": "ผู้ใช้ student06 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-11-01T05:20:00+07:00"
+  },
+  {
+    "id": "log-0197",
+    "userId": "usr-std-11",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-11",
+    "details": "ผู้ใช้ student11 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-11-01T05:20:00+07:00"
+  },
+  {
+    "id": "log-0198",
+    "userId": "usr-std-09",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0052",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-11-01T05:20:00+07:00"
+  },
+  {
+    "id": "log-0199",
+    "userId": "usr-tch-01",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-tch-01",
+    "details": "ผู้ใช้ teacher01 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-11-01T05:20:00+07:00"
+  },
+  {
+    "id": "log-0200",
+    "userId": "usr-std-07",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-07",
+    "details": "ผู้ใช้ student07 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-11-01T05:20:00+07:00"
+  },
+  {
+    "id": "log-0201",
+    "userId": "usr-std-04",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-051",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-11-02T05:02:00+07:00"
+  },
+  {
+    "id": "log-0202",
+    "userId": "usr-std-03",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-051",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-11-02T05:02:00+07:00"
+  },
+  {
+    "id": "log-0203",
+    "userId": "usr-std-09",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0051",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-11-02T05:02:00+07:00"
+  },
+  {
+    "id": "log-0204",
+    "userId": "usr-std-22",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0051",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-11-02T05:02:00+07:00"
+  },
+  {
+    "id": "log-0205",
+    "userId": "usr-std-13",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-13",
+    "details": "ผู้ใช้ student13 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-11-02T05:02:00+07:00"
+  },
+  {
+    "id": "log-0206",
+    "userId": "usr-std-17",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-050",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-11-03T02:08:00+07:00"
+  },
+  {
+    "id": "log-0207",
+    "userId": "usr-std-09",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0050",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-11-03T02:08:00+07:00"
+  },
+  {
+    "id": "log-0208",
+    "userId": "usr-tch-03",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0050",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-11-03T02:08:00+07:00"
+  },
+  {
+    "id": "log-0209",
+    "userId": "usr-std-29",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-050",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-11-03T02:08:00+07:00"
+  },
+  {
+    "id": "log-0210",
+    "userId": "usr-adm-01",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0050",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-11-03T02:08:00+07:00"
+  },
+  {
+    "id": "log-0211",
+    "userId": "usr-std-06",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-049",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-11-04T00:29:00+07:00"
+  },
+  {
+    "id": "log-0212",
+    "userId": "usr-std-16",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-16",
+    "details": "ผู้ใช้ student16 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-11-04T00:29:00+07:00"
+  },
+  {
+    "id": "log-0213",
+    "userId": "usr-std-08",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-08",
+    "details": "ผู้ใช้ student08 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-11-04T00:29:00+07:00"
+  },
+  {
+    "id": "log-0214",
+    "userId": "usr-std-29",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-29",
+    "details": "ผู้ใช้ student29 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-11-04T00:29:00+07:00"
+  },
+  {
+    "id": "log-0215",
+    "userId": "usr-std-30",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-30",
+    "details": "ผู้ใช้ student30 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-11-04T00:29:00+07:00"
+  },
+  {
+    "id": "log-0216",
+    "userId": "usr-tch-08",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-tch-08",
+    "details": "ผู้ใช้ teacher08 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-11-04T21:49:00+07:00"
+  },
+  {
+    "id": "log-0217",
+    "userId": "usr-std-04",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-04",
+    "details": "ผู้ใช้ student04 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-11-04T21:49:00+07:00"
+  },
+  {
+    "id": "log-0218",
+    "userId": "usr-std-01",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-048",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-11-04T21:49:00+07:00"
+  },
+  {
+    "id": "log-0219",
+    "userId": "usr-std-06",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-048",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-11-04T21:49:00+07:00"
+  },
+  {
+    "id": "log-0220",
+    "userId": "usr-std-18",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-18",
+    "details": "ผู้ใช้ student18 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-11-04T21:49:00+07:00"
+  },
+  {
+    "id": "log-0221",
+    "userId": "usr-std-10",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-047",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-11-06T05:29:00+07:00"
+  },
+  {
+    "id": "log-0222",
+    "userId": "usr-std-28",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-047",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-11-06T05:29:00+07:00"
+  },
+  {
+    "id": "log-0223",
+    "userId": "usr-std-13",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-13",
+    "details": "ผู้ใช้ student13 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-11-06T05:29:00+07:00"
+  },
+  {
+    "id": "log-0224",
+    "userId": "usr-std-29",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-29",
+    "details": "ผู้ใช้ student29 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-11-06T05:29:00+07:00"
+  },
+  {
+    "id": "log-0225",
+    "userId": "usr-std-19",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-19",
+    "details": "ผู้ใช้ student19 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-11-06T05:29:00+07:00"
+  },
+  {
+    "id": "log-0226",
+    "userId": "usr-std-14",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0046",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-11-06T23:04:00+07:00"
+  },
+  {
+    "id": "log-0227",
+    "userId": "usr-std-24",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-046",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-11-06T23:04:00+07:00"
+  },
+  {
+    "id": "log-0228",
+    "userId": "usr-std-07",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0046",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-11-06T23:04:00+07:00"
+  },
+  {
+    "id": "log-0229",
+    "userId": "usr-std-12",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0046",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-11-06T23:04:00+07:00"
+  },
+  {
+    "id": "log-0230",
+    "userId": "usr-tch-08",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-046",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-11-06T23:04:00+07:00"
+  },
+  {
+    "id": "log-0231",
+    "userId": "usr-std-20",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0045",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-11-07T21:51:00+07:00"
+  },
+  {
+    "id": "log-0232",
+    "userId": "usr-tch-05",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0045",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-11-07T21:51:00+07:00"
+  },
+  {
+    "id": "log-0233",
+    "userId": "usr-std-30",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-30",
+    "details": "ผู้ใช้ student30 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-11-07T21:51:00+07:00"
+  },
+  {
+    "id": "log-0234",
+    "userId": "usr-tch-06",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-tch-06",
+    "details": "ผู้ใช้ teacher06 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-11-07T21:51:00+07:00"
+  },
+  {
+    "id": "log-0235",
+    "userId": "usr-adm-02",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-adm-02",
+    "details": "ผู้ใช้ admin02 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-11-07T21:51:00+07:00"
+  },
+  {
+    "id": "log-0236",
+    "userId": "usr-std-14",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-14",
+    "details": "ผู้ใช้ student14 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-11-08T20:32:00+07:00"
+  },
+  {
+    "id": "log-0237",
+    "userId": "usr-std-23",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-044",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-11-08T20:32:00+07:00"
+  },
+  {
+    "id": "log-0238",
+    "userId": "usr-std-24",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0044",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-11-08T20:32:00+07:00"
+  },
+  {
+    "id": "log-0239",
+    "userId": "usr-std-28",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0044",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-11-08T20:32:00+07:00"
+  },
+  {
+    "id": "log-0240",
+    "userId": "usr-std-09",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0044",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-11-08T20:32:00+07:00"
+  },
+  {
+    "id": "log-0241",
+    "userId": "usr-tch-06",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-tch-06",
+    "details": "ผู้ใช้ teacher06 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-11-09T23:22:00+07:00"
+  },
+  {
+    "id": "log-0242",
+    "userId": "usr-std-15",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-15",
+    "details": "ผู้ใช้ student15 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-11-09T23:22:00+07:00"
+  },
+  {
+    "id": "log-0243",
+    "userId": "usr-std-17",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-043",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-11-09T23:22:00+07:00"
+  },
+  {
+    "id": "log-0244",
+    "userId": "usr-std-22",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-043",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-11-09T23:22:00+07:00"
+  },
+  {
+    "id": "log-0245",
+    "userId": "usr-std-03",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0043",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-11-09T23:22:00+07:00"
+  },
+  {
+    "id": "log-0246",
+    "userId": "usr-std-26",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0042",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-11-11T02:52:00+07:00"
+  },
+  {
+    "id": "log-0247",
+    "userId": "usr-std-23",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-042",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-11-11T02:52:00+07:00"
+  },
+  {
+    "id": "log-0248",
+    "userId": "usr-tch-08",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-tch-08",
+    "details": "ผู้ใช้ teacher08 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-11-11T02:52:00+07:00"
+  },
+  {
+    "id": "log-0249",
+    "userId": "usr-std-29",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0042",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-11-11T02:52:00+07:00"
+  },
+  {
+    "id": "log-0250",
+    "userId": "usr-std-27",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-042",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-11-11T02:52:00+07:00"
+  },
+  {
+    "id": "log-0251",
+    "userId": "usr-std-07",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-041",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-11-12T00:30:00+07:00"
+  },
+  {
+    "id": "log-0252",
+    "userId": "usr-tch-06",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0041",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-11-12T00:30:00+07:00"
+  },
+  {
+    "id": "log-0253",
+    "userId": "usr-std-28",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-28",
+    "details": "ผู้ใช้ student28 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-11-12T00:30:00+07:00"
+  },
+  {
+    "id": "log-0254",
+    "userId": "usr-adm-03",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-adm-03",
+    "details": "ผู้ใช้ admin03 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-11-12T00:30:00+07:00"
+  },
+  {
+    "id": "log-0255",
+    "userId": "usr-std-28",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-28",
+    "details": "ผู้ใช้ student28 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-11-12T00:30:00+07:00"
+  },
+  {
+    "id": "log-0256",
+    "userId": "usr-std-27",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-27",
+    "details": "ผู้ใช้ student27 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-11-12T20:46:00+07:00"
+  },
+  {
+    "id": "log-0257",
+    "userId": "usr-std-18",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-18",
+    "details": "ผู้ใช้ student18 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-11-12T20:46:00+07:00"
+  },
+  {
+    "id": "log-0258",
+    "userId": "usr-std-03",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-040",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-11-12T20:46:00+07:00"
+  },
+  {
+    "id": "log-0259",
+    "userId": "usr-std-19",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0040",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-11-12T20:46:00+07:00"
+  },
+  {
+    "id": "log-0260",
+    "userId": "usr-std-25",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-25",
+    "details": "ผู้ใช้ student25 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-11-12T20:46:00+07:00"
+  },
+  {
+    "id": "log-0261",
+    "userId": "usr-adm-02",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0039",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-11-13T22:47:00+07:00"
+  },
+  {
+    "id": "log-0262",
+    "userId": "usr-std-08",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0039",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-11-13T22:47:00+07:00"
+  },
+  {
+    "id": "log-0263",
+    "userId": "usr-std-22",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-22",
+    "details": "ผู้ใช้ student22 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-11-13T22:47:00+07:00"
+  },
+  {
+    "id": "log-0264",
+    "userId": "usr-std-10",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-039",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-11-13T22:47:00+07:00"
+  },
+  {
+    "id": "log-0265",
+    "userId": "usr-std-02",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-02",
+    "details": "ผู้ใช้ student02 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-11-13T22:47:00+07:00"
+  },
+  {
+    "id": "log-0266",
+    "userId": "usr-std-25",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0038",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-11-14T22:22:00+07:00"
+  },
+  {
+    "id": "log-0267",
+    "userId": "usr-tch-05",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-038",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-11-14T22:22:00+07:00"
+  },
+  {
+    "id": "log-0268",
+    "userId": "usr-std-24",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-038",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-11-14T22:22:00+07:00"
+  },
+  {
+    "id": "log-0269",
+    "userId": "usr-adm-03",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0038",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-11-14T22:22:00+07:00"
+  },
+  {
+    "id": "log-0270",
+    "userId": "usr-std-27",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-038",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-11-14T22:22:00+07:00"
+  },
+  {
+    "id": "log-0271",
+    "userId": "usr-adm-03",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-adm-03",
+    "details": "ผู้ใช้ admin03 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-11-15T23:10:00+07:00"
+  },
+  {
+    "id": "log-0272",
+    "userId": "usr-adm-01",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-037",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-11-15T23:10:00+07:00"
+  },
+  {
+    "id": "log-0273",
+    "userId": "usr-tch-06",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-tch-06",
+    "details": "ผู้ใช้ teacher06 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-11-15T23:10:00+07:00"
+  },
+  {
+    "id": "log-0274",
+    "userId": "usr-std-13",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0037",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-11-15T23:10:00+07:00"
+  },
+  {
+    "id": "log-0275",
+    "userId": "usr-std-19",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0037",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-11-15T23:10:00+07:00"
+  },
+  {
+    "id": "log-0276",
+    "userId": "usr-std-18",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-036",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-11-17T01:53:00+07:00"
+  },
+  {
+    "id": "log-0277",
+    "userId": "usr-std-20",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0036",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-11-17T01:53:00+07:00"
+  },
+  {
+    "id": "log-0278",
+    "userId": "usr-tch-03",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-036",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-11-17T01:53:00+07:00"
+  },
+  {
+    "id": "log-0279",
+    "userId": "usr-std-29",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0036",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-11-17T01:53:00+07:00"
+  },
+  {
+    "id": "log-0280",
+    "userId": "usr-std-21",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-21",
+    "details": "ผู้ใช้ student21 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-11-17T01:53:00+07:00"
+  },
+  {
+    "id": "log-0281",
+    "userId": "usr-std-24",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0035",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-11-18T00:09:00+07:00"
+  },
+  {
+    "id": "log-0282",
+    "userId": "usr-std-27",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0035",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-11-18T00:09:00+07:00"
+  },
+  {
+    "id": "log-0283",
+    "userId": "usr-std-09",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0035",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-11-18T00:09:00+07:00"
+  },
+  {
+    "id": "log-0284",
+    "userId": "usr-std-10",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0035",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-11-18T00:09:00+07:00"
+  },
+  {
+    "id": "log-0285",
+    "userId": "usr-std-21",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-035",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-11-18T00:09:00+07:00"
+  },
+  {
+    "id": "log-0286",
+    "userId": "usr-std-19",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0034",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-11-18T21:19:00+07:00"
+  },
+  {
+    "id": "log-0287",
+    "userId": "usr-std-04",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-034",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-11-18T21:19:00+07:00"
+  },
+  {
+    "id": "log-0288",
+    "userId": "usr-std-10",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-034",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-11-18T21:19:00+07:00"
+  },
+  {
+    "id": "log-0289",
+    "userId": "usr-std-17",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-17",
+    "details": "ผู้ใช้ student17 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-11-18T21:19:00+07:00"
+  },
+  {
+    "id": "log-0290",
+    "userId": "usr-std-30",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0034",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-11-18T21:19:00+07:00"
+  },
+  {
+    "id": "log-0291",
+    "userId": "usr-std-19",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0033",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-11-20T02:55:00+07:00"
+  },
+  {
+    "id": "log-0292",
+    "userId": "usr-std-07",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-033",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-11-20T02:55:00+07:00"
+  },
+  {
+    "id": "log-0293",
+    "userId": "usr-tch-01",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-tch-01",
+    "details": "ผู้ใช้ teacher01 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-11-20T02:55:00+07:00"
+  },
+  {
+    "id": "log-0294",
+    "userId": "usr-std-17",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-033",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-11-20T02:55:00+07:00"
+  },
+  {
+    "id": "log-0295",
+    "userId": "usr-std-02",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-033",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-11-20T02:55:00+07:00"
+  },
+  {
+    "id": "log-0296",
+    "userId": "usr-tch-02",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0032",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-11-21T01:46:00+07:00"
+  },
+  {
+    "id": "log-0297",
+    "userId": "usr-std-11",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-032",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-11-21T01:46:00+07:00"
+  },
+  {
+    "id": "log-0298",
+    "userId": "usr-std-01",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0032",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-11-21T01:46:00+07:00"
+  },
+  {
+    "id": "log-0299",
+    "userId": "usr-tch-04",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-tch-04",
+    "details": "ผู้ใช้ teacher04 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-11-21T01:46:00+07:00"
+  },
+  {
+    "id": "log-0300",
+    "userId": "usr-std-18",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-032",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-11-21T01:46:00+07:00"
+  },
+  {
+    "id": "log-0301",
+    "userId": "usr-std-15",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-031",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-11-22T03:09:00+07:00"
+  },
+  {
+    "id": "log-0302",
+    "userId": "usr-tch-02",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-031",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-11-22T03:09:00+07:00"
+  },
+  {
+    "id": "log-0303",
+    "userId": "usr-std-18",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-031",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-11-22T03:09:00+07:00"
+  },
+  {
+    "id": "log-0304",
+    "userId": "usr-std-14",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0031",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-11-22T03:09:00+07:00"
+  },
+  {
+    "id": "log-0305",
+    "userId": "usr-std-21",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-21",
+    "details": "ผู้ใช้ student21 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-11-22T03:09:00+07:00"
+  },
+  {
+    "id": "log-0306",
+    "userId": "usr-std-04",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0030",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-11-22T21:58:00+07:00"
+  },
+  {
+    "id": "log-0307",
+    "userId": "usr-tch-06",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-030",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-11-22T21:58:00+07:00"
+  },
+  {
+    "id": "log-0308",
+    "userId": "usr-std-29",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-030",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-11-22T21:58:00+07:00"
+  },
+  {
+    "id": "log-0309",
+    "userId": "usr-std-25",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-030",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-11-22T21:58:00+07:00"
+  },
+  {
+    "id": "log-0310",
+    "userId": "usr-std-13",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-13",
+    "details": "ผู้ใช้ student13 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-11-22T21:58:00+07:00"
+  },
+  {
+    "id": "log-0311",
+    "userId": "usr-std-18",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-029",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-11-24T02:34:00+07:00"
+  },
+  {
+    "id": "log-0312",
+    "userId": "usr-std-16",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-16",
+    "details": "ผู้ใช้ student16 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-11-24T02:34:00+07:00"
+  },
+  {
+    "id": "log-0313",
+    "userId": "usr-tch-05",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-029",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-11-24T02:34:00+07:00"
+  },
+  {
+    "id": "log-0314",
+    "userId": "usr-tch-07",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0029",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-11-24T02:34:00+07:00"
+  },
+  {
+    "id": "log-0315",
+    "userId": "usr-std-22",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-22",
+    "details": "ผู้ใช้ student22 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-11-24T02:34:00+07:00"
+  },
+  {
+    "id": "log-0316",
+    "userId": "usr-std-20",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0028",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-11-24T22:48:00+07:00"
+  },
+  {
+    "id": "log-0317",
+    "userId": "usr-std-28",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0028",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-11-24T22:48:00+07:00"
+  },
+  {
+    "id": "log-0318",
+    "userId": "usr-std-05",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0028",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-11-24T22:48:00+07:00"
+  },
+  {
+    "id": "log-0319",
+    "userId": "usr-std-18",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0028",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-11-24T22:48:00+07:00"
+  },
+  {
+    "id": "log-0320",
+    "userId": "usr-std-06",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0028",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-11-24T22:48:00+07:00"
+  },
+  {
+    "id": "log-0321",
+    "userId": "usr-std-03",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-027",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-11-26T00:40:00+07:00"
+  },
+  {
+    "id": "log-0322",
+    "userId": "usr-std-16",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-027",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-11-26T00:40:00+07:00"
+  },
+  {
+    "id": "log-0323",
+    "userId": "usr-std-25",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0027",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-11-26T00:40:00+07:00"
+  },
+  {
+    "id": "log-0324",
+    "userId": "usr-std-05",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-027",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-11-26T00:40:00+07:00"
+  },
+  {
+    "id": "log-0325",
+    "userId": "usr-tch-07",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-027",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-11-26T00:40:00+07:00"
+  },
+  {
+    "id": "log-0326",
+    "userId": "usr-tch-07",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-tch-07",
+    "details": "ผู้ใช้ teacher07 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-11-27T02:46:00+07:00"
+  },
+  {
+    "id": "log-0327",
+    "userId": "usr-std-02",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-026",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-11-27T02:46:00+07:00"
+  },
+  {
+    "id": "log-0328",
+    "userId": "usr-std-13",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-026",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-11-27T02:46:00+07:00"
+  },
+  {
+    "id": "log-0329",
+    "userId": "usr-std-31",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-31",
+    "details": "ผู้ใช้ student31 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-11-27T02:46:00+07:00"
+  },
+  {
+    "id": "log-0330",
+    "userId": "usr-tch-03",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-026",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-11-27T02:46:00+07:00"
+  },
+  {
+    "id": "log-0331",
+    "userId": "usr-std-15",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-025",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-11-28T05:39:00+07:00"
+  },
+  {
+    "id": "log-0332",
+    "userId": "usr-tch-01",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-025",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-11-28T05:39:00+07:00"
+  },
+  {
+    "id": "log-0333",
+    "userId": "usr-std-17",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-17",
+    "details": "ผู้ใช้ student17 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-11-28T05:39:00+07:00"
+  },
+  {
+    "id": "log-0334",
+    "userId": "usr-std-11",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-025",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-11-28T05:39:00+07:00"
+  },
+  {
+    "id": "log-0335",
+    "userId": "usr-std-05",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0025",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-11-28T05:39:00+07:00"
+  },
+  {
+    "id": "log-0336",
+    "userId": "usr-std-23",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-23",
+    "details": "ผู้ใช้ student23 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-11-29T01:22:00+07:00"
+  },
+  {
+    "id": "log-0337",
+    "userId": "usr-std-26",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0024",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-11-29T01:22:00+07:00"
+  },
+  {
+    "id": "log-0338",
+    "userId": "usr-tch-05",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0024",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-11-29T01:22:00+07:00"
+  },
+  {
+    "id": "log-0339",
+    "userId": "usr-std-09",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-024",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-11-29T01:22:00+07:00"
+  },
+  {
+    "id": "log-0340",
+    "userId": "usr-std-04",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0024",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-11-29T01:22:00+07:00"
+  },
+  {
+    "id": "log-0341",
+    "userId": "usr-std-25",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-25",
+    "details": "ผู้ใช้ student25 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-11-30T04:52:00+07:00"
+  },
+  {
+    "id": "log-0342",
+    "userId": "usr-std-02",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-023",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-11-30T04:52:00+07:00"
+  },
+  {
+    "id": "log-0343",
+    "userId": "usr-adm-02",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-adm-02",
+    "details": "ผู้ใช้ admin02 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-11-30T04:52:00+07:00"
+  },
+  {
+    "id": "log-0344",
+    "userId": "usr-std-29",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0023",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-11-30T04:52:00+07:00"
+  },
+  {
+    "id": "log-0345",
+    "userId": "usr-std-25",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0023",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-11-30T04:52:00+07:00"
+  },
+  {
+    "id": "log-0346",
+    "userId": "usr-std-07",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-07",
+    "details": "ผู้ใช้ student07 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-11-30T22:34:00+07:00"
+  },
+  {
+    "id": "log-0347",
+    "userId": "usr-std-23",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0022",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-11-30T22:34:00+07:00"
+  },
+  {
+    "id": "log-0348",
+    "userId": "usr-std-20",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-022",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-11-30T22:34:00+07:00"
+  },
+  {
+    "id": "log-0349",
+    "userId": "usr-tch-03",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-tch-03",
+    "details": "ผู้ใช้ teacher03 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-11-30T22:34:00+07:00"
+  },
+  {
+    "id": "log-0350",
+    "userId": "usr-tch-06",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0022",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-11-30T22:34:00+07:00"
+  },
+  {
+    "id": "log-0351",
+    "userId": "usr-std-17",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0021",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-12-01T20:41:00+07:00"
+  },
+  {
+    "id": "log-0352",
+    "userId": "usr-tch-01",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-021",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-12-01T20:41:00+07:00"
+  },
+  {
+    "id": "log-0353",
+    "userId": "usr-std-26",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0021",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-12-01T20:41:00+07:00"
+  },
+  {
+    "id": "log-0354",
+    "userId": "usr-tch-02",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-tch-02",
+    "details": "ผู้ใช้ teacher02 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-12-01T20:41:00+07:00"
+  },
+  {
+    "id": "log-0355",
+    "userId": "usr-std-04",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0021",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-12-01T20:41:00+07:00"
+  },
+  {
+    "id": "log-0356",
+    "userId": "usr-std-15",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-020",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-12-03T00:06:00+07:00"
+  },
+  {
+    "id": "log-0357",
+    "userId": "usr-tch-06",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-tch-06",
+    "details": "ผู้ใช้ teacher06 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-12-03T00:06:00+07:00"
+  },
+  {
+    "id": "log-0358",
+    "userId": "usr-std-18",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-18",
+    "details": "ผู้ใช้ student18 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-12-03T00:06:00+07:00"
+  },
+  {
+    "id": "log-0359",
+    "userId": "usr-std-16",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-16",
+    "details": "ผู้ใช้ student16 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-12-03T00:06:00+07:00"
+  },
+  {
+    "id": "log-0360",
+    "userId": "usr-tch-04",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0020",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-12-03T00:06:00+07:00"
+  },
+  {
+    "id": "log-0361",
+    "userId": "usr-std-14",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-14",
+    "details": "ผู้ใช้ student14 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-12-03T21:11:00+07:00"
+  },
+  {
+    "id": "log-0362",
+    "userId": "usr-std-27",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-019",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-12-03T21:11:00+07:00"
+  },
+  {
+    "id": "log-0363",
+    "userId": "usr-std-01",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-01",
+    "details": "ผู้ใช้ student01 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-12-03T21:11:00+07:00"
+  },
+  {
+    "id": "log-0364",
+    "userId": "usr-tch-07",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-tch-07",
+    "details": "ผู้ใช้ teacher07 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-12-03T21:11:00+07:00"
+  },
+  {
+    "id": "log-0365",
+    "userId": "usr-adm-01",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-adm-01",
+    "details": "ผู้ใช้ admin01 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-12-03T21:11:00+07:00"
+  },
+  {
+    "id": "log-0366",
+    "userId": "usr-std-07",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-018",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-12-04T22:27:00+07:00"
+  },
+  {
+    "id": "log-0367",
+    "userId": "usr-std-01",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0018",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-12-04T22:27:00+07:00"
+  },
+  {
+    "id": "log-0368",
+    "userId": "usr-std-14",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-018",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-12-04T22:27:00+07:00"
+  },
+  {
+    "id": "log-0369",
+    "userId": "usr-std-15",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0018",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-12-04T22:27:00+07:00"
+  },
+  {
+    "id": "log-0370",
+    "userId": "usr-std-13",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-018",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-12-04T22:27:00+07:00"
+  },
+  {
+    "id": "log-0371",
+    "userId": "usr-std-04",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-017",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-12-06T04:24:00+07:00"
+  },
+  {
+    "id": "log-0372",
+    "userId": "usr-std-06",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0017",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-12-06T04:24:00+07:00"
+  },
+  {
+    "id": "log-0373",
+    "userId": "usr-std-08",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-08",
+    "details": "ผู้ใช้ student08 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-12-06T04:24:00+07:00"
+  },
+  {
+    "id": "log-0374",
+    "userId": "usr-std-01",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-01",
+    "details": "ผู้ใช้ student01 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-12-06T04:24:00+07:00"
+  },
+  {
+    "id": "log-0375",
+    "userId": "usr-std-30",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-30",
+    "details": "ผู้ใช้ student30 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-12-06T04:24:00+07:00"
+  },
+  {
+    "id": "log-0376",
+    "userId": "usr-tch-02",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-tch-02",
+    "details": "ผู้ใช้ teacher02 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-12-07T02:49:00+07:00"
+  },
+  {
+    "id": "log-0377",
+    "userId": "usr-tch-03",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-tch-03",
+    "details": "ผู้ใช้ teacher03 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-12-07T02:49:00+07:00"
+  },
+  {
+    "id": "log-0378",
+    "userId": "usr-tch-08",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-016",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-12-07T02:49:00+07:00"
+  },
+  {
+    "id": "log-0379",
+    "userId": "usr-tch-07",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0016",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-12-07T02:49:00+07:00"
+  },
+  {
+    "id": "log-0380",
+    "userId": "usr-std-07",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-016",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-12-07T02:49:00+07:00"
+  },
+  {
+    "id": "log-0381",
+    "userId": "usr-std-17",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0015",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-12-07T22:07:00+07:00"
+  },
+  {
+    "id": "log-0382",
+    "userId": "usr-std-02",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-015",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-12-07T22:07:00+07:00"
+  },
+  {
+    "id": "log-0383",
+    "userId": "usr-std-22",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-22",
+    "details": "ผู้ใช้ student22 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-12-07T22:07:00+07:00"
+  },
+  {
+    "id": "log-0384",
+    "userId": "usr-std-31",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-31",
+    "details": "ผู้ใช้ student31 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-12-07T22:07:00+07:00"
+  },
+  {
+    "id": "log-0385",
+    "userId": "usr-std-23",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-015",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-12-07T22:07:00+07:00"
+  },
+  {
+    "id": "log-0386",
+    "userId": "usr-std-26",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-014",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-12-09T04:04:00+07:00"
+  },
+  {
+    "id": "log-0387",
+    "userId": "usr-std-04",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0014",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-12-09T04:04:00+07:00"
+  },
+  {
+    "id": "log-0388",
+    "userId": "usr-std-24",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-014",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-12-09T04:04:00+07:00"
+  },
+  {
+    "id": "log-0389",
+    "userId": "usr-adm-03",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-014",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-12-09T04:04:00+07:00"
+  },
+  {
+    "id": "log-0390",
+    "userId": "usr-std-16",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-16",
+    "details": "ผู้ใช้ student16 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-12-09T04:04:00+07:00"
+  },
+  {
+    "id": "log-0391",
+    "userId": "usr-tch-08",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-tch-08",
+    "details": "ผู้ใช้ teacher08 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-12-09T21:34:00+07:00"
+  },
+  {
+    "id": "log-0392",
+    "userId": "usr-std-18",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0013",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-12-09T21:34:00+07:00"
+  },
+  {
+    "id": "log-0393",
+    "userId": "usr-std-28",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0013",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-12-09T21:34:00+07:00"
+  },
+  {
+    "id": "log-0394",
+    "userId": "usr-std-05",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-013",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-12-09T21:34:00+07:00"
+  },
+  {
+    "id": "log-0395",
+    "userId": "usr-std-27",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-013",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-12-09T21:34:00+07:00"
+  },
+  {
+    "id": "log-0396",
+    "userId": "usr-std-06",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0012",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-12-11T04:54:00+07:00"
+  },
+  {
+    "id": "log-0397",
+    "userId": "usr-adm-03",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-adm-03",
+    "details": "ผู้ใช้ admin03 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-12-11T04:54:00+07:00"
+  },
+  {
+    "id": "log-0398",
+    "userId": "usr-std-06",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-06",
+    "details": "ผู้ใช้ student06 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-12-11T04:54:00+07:00"
+  },
+  {
+    "id": "log-0399",
+    "userId": "usr-std-06",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-012",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-12-11T04:54:00+07:00"
+  },
+  {
+    "id": "log-0400",
+    "userId": "usr-std-03",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-03",
+    "details": "ผู้ใช้ student03 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-12-11T04:54:00+07:00"
+  },
+  {
+    "id": "log-0401",
+    "userId": "usr-std-18",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-011",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-12-12T02:34:00+07:00"
+  },
+  {
+    "id": "log-0402",
+    "userId": "usr-tch-06",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0011",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-12-12T02:34:00+07:00"
+  },
+  {
+    "id": "log-0403",
+    "userId": "usr-std-18",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-18",
+    "details": "ผู้ใช้ student18 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-12-12T02:34:00+07:00"
+  },
+  {
+    "id": "log-0404",
+    "userId": "usr-std-19",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0011",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-12-12T02:34:00+07:00"
+  },
+  {
+    "id": "log-0405",
+    "userId": "usr-adm-03",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-011",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-12-12T02:34:00+07:00"
+  },
+  {
+    "id": "log-0406",
+    "userId": "usr-std-30",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-010",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-12-13T04:36:00+07:00"
+  },
+  {
+    "id": "log-0407",
+    "userId": "usr-std-29",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-010",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-12-13T04:36:00+07:00"
+  },
+  {
+    "id": "log-0408",
+    "userId": "usr-adm-02",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-010",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-12-13T04:36:00+07:00"
+  },
+  {
+    "id": "log-0409",
+    "userId": "usr-std-13",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-010",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-12-13T04:36:00+07:00"
+  },
+  {
+    "id": "log-0410",
+    "userId": "usr-std-11",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-010",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-12-13T04:36:00+07:00"
+  },
+  {
+    "id": "log-0411",
+    "userId": "usr-adm-03",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-adm-03",
+    "details": "ผู้ใช้ admin03 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-12-14T02:47:00+07:00"
+  },
+  {
+    "id": "log-0412",
+    "userId": "usr-std-07",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-07",
+    "details": "ผู้ใช้ student07 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-12-14T02:47:00+07:00"
+  },
+  {
+    "id": "log-0413",
+    "userId": "usr-std-16",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-16",
+    "details": "ผู้ใช้ student16 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-12-14T02:47:00+07:00"
+  },
+  {
+    "id": "log-0414",
+    "userId": "usr-std-10",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-009",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-12-14T02:47:00+07:00"
+  },
+  {
+    "id": "log-0415",
+    "userId": "usr-std-29",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0009",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-12-14T02:47:00+07:00"
+  },
+  {
+    "id": "log-0416",
+    "userId": "usr-std-08",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-08",
+    "details": "ผู้ใช้ student08 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-12-14T21:12:00+07:00"
+  },
+  {
+    "id": "log-0417",
+    "userId": "usr-adm-01",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-008",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-12-14T21:12:00+07:00"
+  },
+  {
+    "id": "log-0418",
+    "userId": "usr-adm-01",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-008",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-12-14T21:12:00+07:00"
+  },
+  {
+    "id": "log-0419",
+    "userId": "usr-tch-01",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0008",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-12-14T21:12:00+07:00"
+  },
+  {
+    "id": "log-0420",
+    "userId": "usr-tch-05",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-008",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-12-14T21:12:00+07:00"
+  },
+  {
+    "id": "log-0421",
+    "userId": "usr-std-07",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-07",
+    "details": "ผู้ใช้ student07 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-12-16T00:45:00+07:00"
+  },
+  {
+    "id": "log-0422",
+    "userId": "usr-std-16",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-007",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-12-16T00:45:00+07:00"
+  },
+  {
+    "id": "log-0423",
+    "userId": "usr-std-01",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0007",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-12-16T00:45:00+07:00"
+  },
+  {
+    "id": "log-0424",
+    "userId": "usr-std-20",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-20",
+    "details": "ผู้ใช้ student20 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-12-16T00:45:00+07:00"
+  },
+  {
+    "id": "log-0425",
+    "userId": "usr-std-24",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0007",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-12-16T00:45:00+07:00"
+  },
+  {
+    "id": "log-0426",
+    "userId": "usr-adm-01",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0006",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-12-17T00:11:00+07:00"
+  },
+  {
+    "id": "log-0427",
+    "userId": "usr-tch-07",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-006",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-12-17T00:11:00+07:00"
+  },
+  {
+    "id": "log-0428",
+    "userId": "usr-std-14",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0006",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-12-17T00:11:00+07:00"
+  },
+  {
+    "id": "log-0429",
+    "userId": "usr-std-22",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-006",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-12-17T00:11:00+07:00"
+  },
+  {
+    "id": "log-0430",
+    "userId": "usr-std-19",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-006",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-12-17T00:11:00+07:00"
+  },
+  {
+    "id": "log-0431",
+    "userId": "usr-std-23",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-005",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-12-18T02:22:00+07:00"
+  },
+  {
+    "id": "log-0432",
+    "userId": "usr-std-20",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-005",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-12-18T02:22:00+07:00"
+  },
+  {
+    "id": "log-0433",
+    "userId": "usr-std-16",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-005",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-12-18T02:22:00+07:00"
+  },
+  {
+    "id": "log-0434",
+    "userId": "usr-std-18",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-18",
+    "details": "ผู้ใช้ student18 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-12-18T02:22:00+07:00"
+  },
+  {
+    "id": "log-0435",
+    "userId": "usr-std-14",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-14",
+    "details": "ผู้ใช้ student14 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-12-18T02:22:00+07:00"
+  },
+  {
+    "id": "log-0436",
+    "userId": "usr-std-11",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0004",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-12-19T04:42:00+07:00"
+  },
+  {
+    "id": "log-0437",
+    "userId": "usr-std-14",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0004",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-12-19T04:42:00+07:00"
+  },
+  {
+    "id": "log-0438",
+    "userId": "usr-std-10",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0004",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-12-19T04:42:00+07:00"
+  },
+  {
+    "id": "log-0439",
+    "userId": "usr-tch-07",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-004",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-12-19T04:42:00+07:00"
+  },
+  {
+    "id": "log-0440",
+    "userId": "usr-std-30",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0004",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-12-19T04:42:00+07:00"
+  },
+  {
+    "id": "log-0441",
+    "userId": "usr-tch-04",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0003",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-12-19T22:33:00+07:00"
+  },
+  {
+    "id": "log-0442",
+    "userId": "usr-std-07",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0003",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-12-19T22:33:00+07:00"
+  },
+  {
+    "id": "log-0443",
+    "userId": "usr-std-09",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-09",
+    "details": "ผู้ใช้ student09 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-12-19T22:33:00+07:00"
+  },
+  {
+    "id": "log-0444",
+    "userId": "usr-tch-02",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-003",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-12-19T22:33:00+07:00"
+  },
+  {
+    "id": "log-0445",
+    "userId": "usr-tch-06",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-003",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-12-19T22:33:00+07:00"
+  },
+  {
+    "id": "log-0446",
+    "userId": "usr-std-30",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-30",
+    "details": "ผู้ใช้ student30 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-12-21T03:36:00+07:00"
+  },
+  {
+    "id": "log-0447",
+    "userId": "usr-tch-06",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-tch-06",
+    "details": "ผู้ใช้ teacher06 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-12-21T03:36:00+07:00"
+  },
+  {
+    "id": "log-0448",
+    "userId": "usr-std-17",
+    "action": "ส่งข้อสอบ",
+    "targetType": "submission",
+    "targetId": "sub-0002",
+    "details": "บันทึกการส่งข้อสอบเข้าสู่ระบบ",
+    "createdAt": "2026-12-21T03:36:00+07:00"
+  },
+  {
+    "id": "log-0449",
+    "userId": "usr-tch-03",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-tch-03",
+    "details": "ผู้ใช้ teacher03 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-12-21T03:36:00+07:00"
+  },
+  {
+    "id": "log-0450",
+    "userId": "usr-std-07",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-07",
+    "details": "ผู้ใช้ student07 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-12-21T03:36:00+07:00"
+  },
+  {
+    "id": "log-0451",
+    "userId": "usr-std-14",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-14",
+    "details": "ผู้ใช้ student14 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-12-22T05:44:00+07:00"
+  },
+  {
+    "id": "log-0452",
+    "userId": "usr-std-15",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-std-15",
+    "details": "ผู้ใช้ student15 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-12-22T05:44:00+07:00"
+  },
+  {
+    "id": "log-0453",
+    "userId": "usr-adm-03",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-001",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-12-22T05:44:00+07:00"
+  },
+  {
+    "id": "log-0454",
+    "userId": "usr-tch-08",
+    "action": "เข้าสู่ระบบ",
+    "targetType": "auth",
+    "targetId": "usr-tch-08",
+    "details": "ผู้ใช้ teacher08 เข้าสู่ระบบสำเร็จ",
+    "createdAt": "2026-12-22T05:44:00+07:00"
+  },
+  {
+    "id": "log-0455",
+    "userId": "usr-std-25",
+    "action": "จัดการข้อสอบ",
+    "targetType": "exam",
+    "targetId": "exm-001",
+    "details": "อัปเดตข้อมูลและกำหนดการสอบ",
+    "createdAt": "2026-12-22T05:44:00+07:00"
+  }
+]

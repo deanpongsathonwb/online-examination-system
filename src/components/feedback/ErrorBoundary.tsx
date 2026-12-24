@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
-import ui from '../../constants/ui.json';
+import { UI } from '../../constants';
+import { AppIcon } from '../common/AppIcon';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -10,36 +11,35 @@ interface ErrorBoundaryState {
 }
 
 export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
-  constructor(props: ErrorBoundaryProps) {
-    super(props);
-    this.state = { hasError: false };
-  }
+  public state: ErrorBoundaryState = { hasError: false };
 
-  static getDerivedStateFromError(): ErrorBoundaryState {
+  public static getDerivedStateFromError(): ErrorBoundaryState {
     return { hasError: true };
   }
 
-  componentDidCatch(_error: Error, _info: ErrorInfo): void {
-    // Error captured by boundary
+  public componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
+    console.error('ErrorBoundary caught an error:', error, errorInfo);
   }
 
-  render(): ReactNode {
+  public render(): ReactNode {
     if (this.state.hasError) {
       return (
-        <div className="flex min-h-[240px] flex-col items-center justify-center rounded-xl border border-rose-200 bg-rose-50 p-8 text-center">
-          <h2 className="text-lg font-semibold text-rose-900">
-            {ui.common.labels.errorTitle}
-          </h2>
-          <p className="mt-2 text-sm text-rose-700">
-            {ui.common.labels.errorDescription}
-          </p>
-          <button
-            type="button"
-            onClick={() => this.setState({ hasError: false })}
-            className="mt-4 rounded-lg bg-rose-700 px-4 py-2 text-sm font-medium text-white hover:bg-rose-800"
-          >
-            {ui.common.labels.retry}
-          </button>
+        <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4">
+          <div className="max-w-md w-full rounded-2xl bg-white border border-slate-200 p-8 text-center shadow-sm">
+            <div className="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-4">
+              <AppIcon name="alertTriangle" className="w-6 h-6" />
+            </div>
+            <h1 className="text-lg font-bold text-slate-900">{UI.common.errorBoundaryTitle}</h1>
+            <p className="text-sm text-slate-600 mt-2">{UI.common.errorBoundaryMessage}</p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="mt-6 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 transition-colors"
+            >
+              <AppIcon name="refresh" className="w-4 h-4" />
+              <span>{UI.common.reloadPage}</span>
+            </button>
+          </div>
         </div>
       );
     }

@@ -1,201 +1,132 @@
-export interface ExportColumn<T> {
-  header: string;
-  accessor: (row: T) => string | number;
-}
+import { getLogoDataUri } from './logo';
 
-export interface ExportSummaryItem {
-  label: string;
-  value: string | number;
-}
-
-export interface PrintTemplateConfig {
-  title: string;
-  systemName: string;
-  systemOwner: string;
-  logoUrl: string;
-  printedAtLabel: string;
-  printedAtValue: string;
-  printedByLabel: string;
-  printedByValue: string;
-  totalRecordsLabel: string;
-  totalRecordsValue: string;
-  reporterTitle: string;
-  approverTitle: string;
-  dateLineLabel: string;
-  summaryMetrics?: ExportSummaryItem[];
-  onPopupBlocked?: () => void;
-}
-
-const FORMULA_PREFIX_REGEX = /^[=+\-@\t\r]/;
-
-export function sanitizeSpreadsheetCell(value: string | number): string | number {
-  if (typeof value === 'number') return value;
-  const str = String(value ?? '');
-  if (FORMULA_PREFIX_REGEX.test(str)) {
-    return `'${str}`;
+function sanitizeCsvFormula(value: string): string {
+  if (/^[=+\-@\t\r]/.test(value)) {
+    return `'${value}`;
   }
-  return str;
+  return value;
 }
 
-export async function exportToExcel<T>(
-  rows: T[],
-  columns: ExportColumn<T>[],
-  fileName: string,
-  sheetName: string,
-  summaryMetrics?: ExportSummaryItem[]
-): Promise<boolean> {
-  if (rows.length === 0) return false;
-
-  const XLSX = await import('xlsx');
-  const data = rows.map((row) => {
-    const obj: Record<string, string | number> = {};
-    columns.forEach((col) => {
-      obj[col.header] = sanitizeSpreadsheetCell(col.accessor(row));
-    });
-    return obj;
-  });
-
-  const worksheet = XLSX.utils.json_to_sheet(data);
-  // Enforce explicit Plain Text (@) format on string cells to preserve leading zeros & IDs
-  const range = XLSX.utils.decode_range(worksheet['!ref'] || 'A1');
-  for (let r = range.s.r + 1; r <= range.e.r; r++) {
-    for (let c = range.s.c; c <= range.e.c; c++) {
-      const addr = XLSX.utils.encode_cell({ r, c });
-      const cell = worksheet[addr];
-      if (cell && cell.t === 's') {
-        cell.z = '@';
-      }
-    }
-  }
-
-  worksheet['!cols'] = columns.map((col) => {
-    const maxCellLen = rows.reduce((max, r) => {
-      const len = String(col.accessor(r) ?? '').length;
-      return Math.max(max, len);
-    }, col.header.length);
-    return { wch: Math.min(Math.max(maxCellLen + 4, 14), 48) };
-  });
-
-  const workbook = XLSX.utils.book_new();
-  if (summaryMetrics && summaryMetrics.length > 0) {
-    const summaryData = summaryMetrics.map((m) => ({
-      'รายการตัวชี้วัด': sanitizeSpreadsheetCell(m.label),
-      'ค่าข้อมูล': sanitizeSpreadsheetCell(m.value),
-    }));
-    const summarySheet = XLSX.utils.json_to_sheet(summaryData);
-    summarySheet['!cols'] = [{ wch: 36 }, { wch: 24 }];
-    XLSX.utils.book_append_sheet(workbook, summarySheet, 'สรุปภาพรวม');
-  }
-  XLSX.utils.book_append_sheet(workbook, worksheet, sheetName.slice(0, 31));
-  XLSX.writeFile(workbook, `${fileName}.xlsx`);
-  return true;
-}
-
-export function exportToCsv<T>(
-  rows: T[],
-  columns: ExportColumn<T>[],
-  fileName: string
+export function exportToCsv(
+  filename: string,
+  headers: string[],
+  rows: (string | number)[][],
 ): boolean {
   if (rows.length === 0) return false;
-  const escapeCsvField = (val: string | number): string => {
-    const safe = String(sanitizeSpreadsheetCell(val) ?? '');
-    if (/[",\r\n]/.test(safe)) {
+
+  const escapeCell = (cell: string | number): string => {
+    const raw = String(cell ?? '');
+    const safe = sanitizeCsvFormula(raw);
+    if (safe.includes(',') || safe.includes('"') || safe.includes('\n') || safe.includes('\r')) {
       return `"${safe.replace(/"/g, '""')}"`;
     }
     return safe;
   };
-  const headerLine = columns.map((c) => escapeCsvField(c.header)).join(',');
-  const dataLines = rows.map((row) =>
-    columns.map((c) => escapeCsvField(c.accessor(row))).join(',')
-  );
-  const csvContent = `\uFEFF${[headerLine, ...dataLines].join('\r\n')}`;
-  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+
+  const csvContent = [
+    headers.map(escapeCell).join(','),
+    ...rows.map((row) => row.map(escapeCell).join(',')),
+  ].join('\r\n');
+
+  // UTF-8 BOM for Thai characters in Excel
+  const blob = new Blob([`\uFEFF${csvContent}`], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `${fileName}.csv`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = filename.endsWith('.csv') ? filename : `${filename}.csv`;
+  document.body.appendChild(anchor);
+  anchor.click();
+  document.body.removeChild(anchor);
   URL.revokeObjectURL(url);
   return true;
 }
 
-function collectActiveFontStyles(): string {
-  const links: string[] = [];
-  document.querySelectorAll('link[rel="stylesheet"]').forEach((el) => {
-    const href = el.getAttribute('href');
-    if (href) {
-      links.push(`<link rel="stylesheet" href="${escapeHtml(href)}" />`);
-    }
-  });
-
-  const fontFaceRules: string[] = [];
-  try {
-    for (const sheet of Array.from(document.styleSheets)) {
-      try {
-        const rules = sheet.cssRules;
-        if (!rules) continue;
-        for (const rule of Array.from(rules)) {
-          if (rule instanceof CSSFontFaceRule) {
-            fontFaceRules.push(rule.cssText);
-          }
-        }
-      } catch {
-        // Ignore cross-origin stylesheets
-      }
-    }
-  } catch {
-    // Ignore stylesheet inspection errors
-  }
-
-  return `${links.join('\n')}\n<style>${fontFaceRules.join('\n')}</style>`;
+export interface PrintReportOptions {
+  title: string;
+  systemName: string;
+  systemOwner: string;
+  generatedAtLabel: string;
+  generatedAtValue: string;
+  preparedByLabel: string;
+  preparedByValue: string;
+  bodyHtml: string;
+  orientation?: 'portrait' | 'landscape';
 }
 
-export function exportToPdfPrint<T>(
-  rows: T[],
-  columns: ExportColumn<T>[],
-  config: PrintTemplateConfig
-): boolean {
-  if (rows.length === 0) return false;
+function waitForImagesAndPrint(doc: Document, win: Window): void {
+  const imgs = Array.from(doc.querySelectorAll('img'));
+  imgs.forEach((img) => {
+    img.setAttribute('referrerpolicy', 'no-referrer');
+  });
 
+  const pending = imgs.filter((img) => !img.complete);
+  let printed = false;
+  const triggerPrint = () => {
+    if (printed) return;
+    printed = true;
+    try {
+      win.focus();
+      win.print();
+    } catch {
+      // Ignore print cancellation errors
+    }
+  };
+
+  if (pending.length === 0) {
+    setTimeout(triggerPrint, 120);
+    return;
+  }
+
+  let remaining = pending.length;
+  const onDone = () => {
+    remaining -= 1;
+    if (remaining <= 0) {
+      setTimeout(triggerPrint, 100);
+    }
+  };
+
+  pending.forEach((img) => {
+    img.addEventListener('load', onDone, { once: true });
+    img.addEventListener('error', onDone, { once: true });
+  });
+
+  // Fallback timeout in case an external image stalls
+  setTimeout(triggerPrint, 2500);
+}
+
+export function printHtmlReport(options: PrintReportOptions): boolean {
+  const orientation = options.orientation ?? 'portrait';
   const computedFont = window.getComputedStyle(document.body).fontFamily;
-  const fontStyles = collectActiveFontStyles();
-  const absoluteLogoUrl =
-    config.logoUrl.startsWith('http') || config.logoUrl.startsWith('data:')
-      ? config.logoUrl
-      : `${window.location.origin}${config.logoUrl}`;
+  const logoUrl = getLogoDataUri();
 
-  const headerCells = columns.map((c) => `<th>${escapeHtml(c.header)}</th>`).join('');
-  const bodyRows = rows
-    .map(
-      (row) =>
-        `<tr>${columns
-          .map((c) => `<td>${escapeHtml(String(c.accessor(row) ?? ''))}</td>`)
-          .join('')}</tr>`
-    )
-    .join('');
+  const stylesheetLinks = Array.from(document.querySelectorAll('link[rel="stylesheet"]'))
+    .map((link) => `<link rel="stylesheet" href="${(link as HTMLLinkElement).href}" />`)
+    .join('\n');
 
-  const kpiStripHtml =
-    config.summaryMetrics && config.summaryMetrics.length > 0
-      ? `<section style="display:grid;grid-template-columns:repeat(${Math.min(config.summaryMetrics.length, 4)},1fr);gap:8px;margin-bottom:14px;">${config.summaryMetrics
-          .map(
-            (m) =>
-              `<div style="border:1px solid #cbd5e1;border-radius:6px;padding:8px 10px;background:#f8fafc;"><div style="font-size:10px;color:#475569;">${escapeHtml(String(m.label))}</div><div style="font-size:14px;font-weight:700;color:#1e3a8a;margin-top:2px;">${escapeHtml(String(m.value))}</div></div>`
-          )
-          .join('')}</section>`
-      : '';
+  const fontFaceRules: string[] = [];
+  for (const sheet of Array.from(document.styleSheets)) {
+    try {
+      for (const rule of Array.from(sheet.cssRules)) {
+        if (rule instanceof CSSFontFaceRule) {
+          fontFaceRules.push(rule.cssText);
+        }
+      }
+    } catch {
+      // Cross-origin stylesheet; handled via stylesheetLinks
+    }
+  }
 
   const html = `<!doctype html>
 <html lang="th">
 <head>
   <meta charset="UTF-8" />
-  <title>${escapeHtml(config.title)}</title>
-  ${fontStyles}
+  <title>${options.title}</title>
+  ${stylesheetLinks}
   <style>
+    ${fontFaceRules.join('\n')}
     @page {
-      size: A4 landscape;
-      margin: 14mm 16mm;
+      size: A4 ${orientation};
+      margin: 14mm;
     }
     * {
       box-sizing: border-box;
@@ -205,182 +136,164 @@ export function exportToPdfPrint<T>(
     body {
       font-family: ${computedFont};
       margin: 0;
+      padding: 16px;
       color: #0f172a;
-      font-size: 11px;
-      line-height: 1.45;
+      background: #ffffff;
+      font-size: 13px;
+      line-height: 1.5;
     }
     .report-header {
       display: flex;
-      align-items: flex-start;
       justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 2px solid #cbd5e1;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
       gap: 16px;
-      border-bottom: 2px solid #1e3a8a;
-      padding-bottom: 10px;
-      margin-bottom: 12px;
     }
     .brand {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
     }
     .brand img {
-      width: 40px;
-      height: 40px;
-      border-radius: 8px;
+      width: 36px;
+      height: 36px;
     }
     .brand-title {
       font-size: 15px;
       font-weight: 700;
-      color: #1e3a8a;
+      color: #0f172a;
       margin: 0;
     }
-    .brand-owner {
-      font-size: 11px;
+    .brand-sub {
+      font-size: 12px;
       color: #475569;
-      margin: 2px 0 0 0;
+      margin: 2px 0 0;
     }
     .report-meta {
       text-align: right;
-      font-size: 10px;
-      color: #334155;
+      font-size: 11px;
+      color: #475569;
     }
-    .report-meta p {
-      margin: 2px 0;
+    h1 {
+      font-size: 18px;
+      font-weight: 700;
+      margin: 0 0 12px;
     }
-    .report-title {
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+      break-inside: avoid;
+    }
+    .summary-card {
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 8px 10px;
+      background: #f8fafc;
+    }
+    .summary-label {
+      font-size: 11px;
+      color: #64748b;
+    }
+    .summary-value {
       font-size: 14px;
       font-weight: 700;
-      margin: 0 0 10px 0;
-      color: #0f172a;
+      font-variant-numeric: tabular-nums;
+      margin-top: 2px;
     }
     table {
       width: 100%;
       table-layout: fixed;
       border-collapse: collapse;
-      font-variant-numeric: tabular-nums;
+      margin-top: 8px;
+      font-size: 12px;
     }
     thead {
       display: table-header-group;
     }
     tr {
       break-inside: avoid;
-      page-break-inside: avoid;
     }
     th, td {
       border: 1px solid #cbd5e1;
       padding: 6px 8px;
       text-align: left;
-      vertical-align: top;
-      word-wrap: break-word;
       overflow-wrap: break-word;
     }
     th {
-      background-color: #f1f5f9;
+      background: #f1f5f9;
       font-weight: 600;
-      color: #1e293b;
     }
-    .signatures {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 32px;
+    td.num {
+      font-variant-numeric: tabular-nums;
+    }
+    .signature-block {
       margin-top: 28px;
+      display: flex;
+      justify-content: flex-end;
       break-inside: avoid;
-      page-break-inside: avoid;
     }
-    .sig-box {
+    .signature-box {
+      width: 220px;
       text-align: center;
-      font-size: 11px;
+      font-size: 12px;
       color: #334155;
     }
-    .sig-line {
-      margin: 36px auto 6px auto;
-      width: 220px;
-      border-bottom: 1px dotted #64748b;
+    .signature-line {
+      border-bottom: 1px solid #94a3b8;
+      height: 36px;
+      margin-bottom: 6px;
+    }
+    @media print {
+      body { padding: 0; }
+      .no-print { display: none; }
     }
   </style>
 </head>
 <body>
-  <header class="report-header">
+  <div class="report-header">
     <div class="brand">
-      <img src="${escapeHtml(absoluteLogoUrl)}" alt="" referrerpolicy="no-referrer" />
+      <img src="${logoUrl}" alt="${options.systemName}" referrerpolicy="no-referrer" />
       <div>
-        <p class="brand-title">${escapeHtml(config.systemName)}</p>
-        <p class="brand-owner">${escapeHtml(config.systemOwner)}</p>
+        <p class="brand-title">${options.systemName}</p>
+        <p class="brand-sub">${options.systemOwner}</p>
       </div>
     </div>
     <div class="report-meta">
-      <p><strong>${escapeHtml(config.printedAtLabel)}</strong> ${escapeHtml(config.printedAtValue)}</p>
-      <p><strong>${escapeHtml(config.printedByLabel)}</strong> ${escapeHtml(config.printedByValue)}</p>
-      <p><strong>${escapeHtml(config.totalRecordsLabel)}</strong> ${escapeHtml(config.totalRecordsValue)}</p>
+      <div>${options.generatedAtLabel}: ${options.generatedAtValue}</div>
+      <div>${options.preparedByLabel}: ${options.preparedByValue}</div>
     </div>
-  </header>
-  <h1 class="report-title">${escapeHtml(config.title)}</h1>
-  ${kpiStripHtml}
-  <table>
-    <thead><tr>${headerCells}</tr></thead>
-    <tbody>${bodyRows}</tbody>
-  </table>
-  <footer class="signatures">
-    <div class="sig-box">
-      <div class="sig-line"></div>
-      <p>${escapeHtml(config.reporterTitle)}</p>
-      <p>${escapeHtml(config.dateLineLabel)}</p>
+  </div>
+  ${options.bodyHtml}
+  <div class="signature-block">
+    <div class="signature-box">
+      <div class="signature-line"></div>
+      <div>${options.preparedByValue}</div>
+      <div>${options.preparedByLabel}</div>
     </div>
-    <div class="sig-box">
-      <div class="sig-line"></div>
-      <p>${escapeHtml(config.approverTitle)}</p>
-      <p>${escapeHtml(config.dateLineLabel)}</p>
-    </div>
-  </footer>
+  </div>
 </body>
 </html>`;
 
-  const waitForImagesAndPrint = (targetWin: Window, onDone?: () => void) => {
-    const imgs = Array.from(targetWin.document.images || []);
-    const triggerPrint = () => {
-      try {
-        targetWin.focus();
-        targetWin.print();
-      } finally {
-        if (onDone) window.setTimeout(onDone, 1000);
-      }
-    };
-    if (imgs.length === 0 || imgs.every((img) => img.complete)) {
-      window.setTimeout(triggerPrint, 250);
-      return;
-    }
-    let settled = false;
-    const finishOnce = () => {
-      if (settled) return;
-      if (imgs.every((img) => img.complete)) {
-        settled = true;
-        window.setTimeout(triggerPrint, 200);
-      }
-    };
-    imgs.forEach((img) => {
-      img.addEventListener('load', finishOnce, { once: true });
-      img.addEventListener('error', finishOnce, { once: true });
-    });
-    window.setTimeout(() => {
-      if (!settled) {
-        settled = true;
-        triggerPrint();
-      }
-    }, 2500);
-  };
-
-  const printWin = window.open('', '_blank', 'width=1120,height=780');
-  if (printWin) {
-    printWin.document.open();
-    printWin.document.write(html);
-    printWin.document.close();
-    waitForImagesAndPrint(printWin);
+  const printWindow = window.open('', '_blank', 'width=960,height=720');
+  if (printWindow) {
+    printWindow.document.open();
+    printWindow.document.write(html);
+    printWindow.document.close();
+    waitForImagesAndPrint(printWindow.document, printWindow);
     return true;
   }
 
-  // Iframe-safe fallback when popups are blocked (e.g. inside sandboxed GAS iframe)
+  // GAS iframe-safe hidden iframe fallback when popups are blocked
   try {
+    const existingFrame = document.getElementById('gas-print-frame');
+    if (existingFrame) existingFrame.remove();
+
     const iframe = document.createElement('iframe');
+    iframe.id = 'gas-print-frame';
     iframe.style.position = 'fixed';
     iframe.style.right = '0';
     iframe.style.bottom = '0';
@@ -389,29 +302,20 @@ export function exportToPdfPrint<T>(
     iframe.style.border = '0';
     iframe.setAttribute('aria-hidden', 'true');
     document.body.appendChild(iframe);
+
     const frameDoc = iframe.contentDocument || iframe.contentWindow?.document;
-    if (frameDoc && iframe.contentWindow) {
-      frameDoc.open();
-      frameDoc.write(html);
-      frameDoc.close();
-      waitForImagesAndPrint(iframe.contentWindow, () => {
-        if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
-      });
-      return true;
+    const frameWin = iframe.contentWindow;
+    if (!frameDoc || !frameWin) {
+      iframe.remove();
+      return false;
     }
+
+    frameDoc.open();
+    frameDoc.write(html);
+    frameDoc.close();
+    waitForImagesAndPrint(frameDoc, frameWin);
+    return true;
   } catch {
-    // Fall through to popupBlocked callback
+    return false;
   }
-
-  config.onPopupBlocked?.();
-  return false;
-}
-
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
 }

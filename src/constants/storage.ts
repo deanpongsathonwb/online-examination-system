@@ -1,10 +1,11 @@
-const RAW_PREFIX = import.meta.env.VITE_STORAGE_PREFIX || 'cgms_';
-export const STORAGE_PREFIX = RAW_PREFIX.endsWith('_') ? RAW_PREFIX : `${RAW_PREFIX}_`;
+export const STORAGE_PREFIX = import.meta.env.VITE_STORAGE_PREFIX || 'oes_th_';
 
-export const SEED_VERSION = '1.2.0';
+export const SEED_VERSION = '2026.12.22.5';
 
 export const STORAGE_KEYS = {
   SEED_VERSION: `${STORAGE_PREFIX}seed_version`,
   AUTH_STATE: `${STORAGE_PREFIX}auth_state`,
+  USERS_STATE: `${STORAGE_PREFIX}users_state`,
   APP_STATE: `${STORAGE_PREFIX}app_state`,
+  UI_STATE: `${STORAGE_PREFIX}ui_state`,
 } as const;

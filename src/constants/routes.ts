@@ -1,32 +1,51 @@
 export const ROUTES = {
   PUBLIC: {
-    HOME: '/',
-    ABOUT: '/about',
-    SUBMIT: '/submit',
-    CONFIRMATION: '/confirmation',
-    TRACK: '/track',
-    COMPLAINT_DETAIL: '/track/:trackingNumber',
-    FAQ: '/faq',
-    NEWS: '/news',
-    CONTACT: '/contact',
+    LANDING: '/',
+    LOGIN: '/login',
+    REGISTER: '/register',
+    FORGOT_PASSWORD: '/forgot-password',
+    SETUP: '/setup',
+    ADMIN_AUTH_TOKEN: '/admin/auth-token',
+  },
+  STUDENT: {
+    DASHBOARD: '/student',
+    EXAMS: '/student/exams',
+    EXAM_DETAIL: '/student/exams/:examId',
+    EXAM_TAKE: '/student/exams/:examId/take',
+    HISTORY: '/student/history',
+    RESULTS: '/student/results',
+    RESULT_DETAIL: '/student/results/:submissionId',
+    NOTIFICATIONS: '/student/notifications',
+    PROFILE: '/student/profile',
+  },
+  TEACHER: {
+    DASHBOARD: '/teacher',
+    EXAMS: '/teacher/exams',
+    EXAM_CREATE: '/teacher/exams/create',
+    EXAM_EDIT: '/teacher/exams/:examId/edit',
+    EXAM_PREVIEW: '/teacher/exams/:examId/preview',
+    QUESTION_BANK: '/teacher/question-bank',
+    GRADING: '/teacher/grading',
+    GRADING_DETAIL: '/teacher/grading/:submissionId',
+    REPORTS: '/teacher/reports',
+    NOTIFICATIONS: '/teacher/notifications',
+    PROFILE: '/teacher/profile',
   },
   ADMIN: {
-    SETUP: '/admin/setup',
-    AUTH_TOKEN: '/admin/auth-token',
-    LOGIN: '/admin/login',
-    DASHBOARD: '/admin/dashboard',
-    COMPLAINTS: '/admin/complaints',
-    COMPLAINT_DETAIL: '/admin/complaints/:id',
-    ASSIGNMENTS: '/admin/assignments',
-    MY_TASKS: '/admin/my-tasks',
-    PROGRESS: '/admin/progress',
-    DEPARTMENTS: '/admin/departments',
-    OFFICERS: '/admin/officers',
-    CATEGORIES: '/admin/categories',
-    REPORTS: '/admin/reports',
+    DASHBOARD: '/admin',
     USERS: '/admin/users',
-    AUDIT_LOGS: '/admin/audit-logs',
+    COURSES: '/admin/courses',
+    EXAMS: '/admin/exams',
+    REPORTS: '/admin/reports',
+    ACTIVITY_LOGS: '/admin/activity-logs',
     SETTINGS: '/admin/settings',
-    NOTIFICATIONS: '/admin/notifications',
   },
 } as const;
+
+export function buildRoute(pattern: string, params: Record<string, string>): string {
+  let path = pattern;
+  for (const [key, value] of Object.entries(params)) {
+    path = path.replace(`:${key}`, encodeURIComponent(value));
+  }
+  return path;
+}

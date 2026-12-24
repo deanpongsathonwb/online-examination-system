@@ -1,19 +1,22 @@
-let cachedLogoDataUri: string | null = null;
+let cachedLogoUri: string | null = null;
 
 export function getLogoDataUri(): string {
-  if (cachedLogoDataUri !== null) {
-    return cachedLogoDataUri;
+  if (cachedLogoUri !== null) {
+    return cachedLogoUri;
   }
 
   if (typeof document !== 'undefined') {
     const container = document.getElementById('gas-logo');
-    const svgEl = container?.querySelector('svg');
-    if (svgEl) {
-      const serialized = new XMLSerializer().serializeToString(svgEl);
-      cachedLogoDataUri = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(serialized)}`;
-      return cachedLogoDataUri;
+    const raw = container?.innerHTML?.trim();
+    if (raw && raw.includes('<svg')) {
+      const svgMatch = raw.match(/<svg[\s\S]*<\/svg>/i);
+      if (svgMatch) {
+        cachedLogoUri = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgMatch[0])}`;
+        return cachedLogoUri;
+      }
     }
   }
 
-  return '';
+  cachedLogoUri = '/favicon.svg';
+  return cachedLogoUri;
 }

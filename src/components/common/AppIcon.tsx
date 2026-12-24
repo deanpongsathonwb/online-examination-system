@@ -1,12 +1,12 @@
-import { ICON_REGISTRY, type IconName } from '../../constants/icons';
+import { ICON_REGISTRY, type IconId } from '../../constants/icons';
 
 interface AppIconProps {
-  name: IconName;
+  name: IconId;
   className?: string;
   'aria-hidden'?: boolean;
 }
 
-export function AppIcon({ name, className = 'h-4 w-4', 'aria-hidden': ariaHidden = true }: AppIconProps) {
-  const IconComponent = ICON_REGISTRY[name] ?? ICON_REGISTRY.helpCircle;
+export function AppIcon({ name, className = 'w-4 h-4', 'aria-hidden': ariaHidden = true }: AppIconProps) {
+  const IconComponent = ICON_REGISTRY[name];
   return <IconComponent className={className} aria-hidden={ariaHidden} />;
 }

@@ -1,1193 +1,852 @@
-import { useUiStore } from './ui.store';
-import ui from '../constants/ui.json';
 import { create } from 'zustand';
 import { STORAGE_KEYS } from '../constants/storage';
+import type {
+  ActivityLog,
+  Category,
+  Course,
+  Exam,
+  Notification,
+  Question,
+  Submission,
+  SubmissionAnswer,
+  SystemSettings,
+  User,
+} from '../types/domain.types';
+import {
+  getInitialDomainSeed,
+  getInitialUsersSeed,
+  reconcileSeedVersion,
+  type PersistedDomainState,
+} from '../utils/seedReconciler';
+import {
+  callBatchNotificationsEndpoint,
+  getLastServerSyncIso,
+  queueServerStateSync,
+  registerHydrateHandler,
+} from '../utils/gasSync';
+import { readStorageJson, writeStorageJson } from '../utils/storage';
 import {
   normalizeCode,
   normalizeIdentifier,
-  normalizePhoneNumber,
+  normalizePhone,
   normalizeText,
-} from '../utils/format';
-import type {
-  AttachmentItem,
-  AuditLogRecord,
-  CategoryRecord,
-  ComplaintHistoryRecord,
-  ComplaintPriority,
-  ComplaintRecord,
-  ComplaintStatus,
-  ContactChannel,
-  DepartmentRecord,
-  FaqRecord,
-  NewsRecord,
-  NotificationRecord,
-  SatisfactionRatingRecord,
-  SystemSettings,
-  UserRecord,
-  UserRole,
-} from '../types/common.types';
-import usersSeed from '../seed/users.json';
-import departmentsSeed from '../seed/departments.json';
-import categoriesSeed from '../seed/categories.json';
-import complaintsSeed from '../seed/complaints.json';
-import historiesSeed from '../seed/complaintHistories.json';
-import auditLogsSeed from '../seed/auditLogs.json';
-import notificationsSeed from '../seed/notifications.json';
-import newsSeed from '../seed/news.json';
-import faqsSeed from '../seed/faqs.json';
-import ratingsSeed from '../seed/satisfactionRatings.json';
-import settingsSeed from '../seed/settings.json';
-import {
-  readStorageItem,
-  reconcileSeedVersion,
-  writeStorageItem,
-} from '../storage/seedReconciler';
-import { syncImageCacheWithServer } from '../utils/images';
-import { isGasEnvironment } from '../utils/runtimeEnv';
+} from '../utils/normalizers';
+
+function normalizeUserFields<T extends Partial<User>>(u: T): T {
+  const next = { ...u };
+  if (next.username !== undefined) next.username = normalizeIdentifier(next.username);
+  if (next.email !== undefined) next.email = normalizeIdentifier(next.email);
+  if (next.phone !== undefined) next.phone = normalizePhone(next.phone);
+  if (next.fullName !== undefined) next.fullName = normalizeText(next.fullName);
+  return next;
+}
 
 reconcileSeedVersion();
 
-interface PersistedAppData {
-  users: UserRecord[];
-  departments: DepartmentRecord[];
-  categories: CategoryRecord[];
-  complaints: ComplaintRecord[];
-  histories: ComplaintHistoryRecord[];
-  auditLogs: AuditLogRecord[];
-  notifications: NotificationRecord[];
-  news: NewsRecord[];
-  faqs: FaqRecord[];
-  ratings: SatisfactionRatingRecord[];
-  settings: SystemSettings;
-  lastSubmittedTrackingNumber: string | null;
+const PROTECTED_KEYS = [STORAGE_KEYS.AUTH_STATE, STORAGE_KEYS.SEED_VERSION] as const;
+
+interface InitialStoreData extends PersistedDomainState {
+  users: User[];
 }
 
-function getEmptyGasSettings(): SystemSettings {
+function loadInitialAppState(): InitialStoreData {
+  const usersFallback = getInitialUsersSeed();
+  const domainFallback = getInitialDomainSeed();
+  const storedUsers = readStorageJson<User[]>(STORAGE_KEYS.USERS_STATE, usersFallback);
+  const storedDomain = readStorageJson<Partial<PersistedDomainState>>(
+    STORAGE_KEYS.APP_STATE,
+    domainFallback,
+  );
   return {
-    systemOwner: '',
-    organizationShortName: '',
-    organizationAddress: '',
-    contactPhone: '',
-    contactHotline: '',
-    contactEmail: '',
-    officeHours: '',
-    slaDefaultDays: 15,
-    allowAnonymous: true,
-    maxAttachments: 5,
-    maxFileSizeMb: 10,
-    allowedFileTypes: ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'],
-    enableEmailNotification: true,
-    enableSmsNotification: false,
-    enableLineNotification: true,
-    privacyPolicyText: '',
-    submissionGuidelines: '',
+    users: storedUsers?.length ? storedUsers : usersFallback,
+    categories: storedDomain.categories?.length ? storedDomain.categories : domainFallback.categories,
+    courses: storedDomain.courses?.length ? storedDomain.courses : domainFallback.courses,
+    questions: storedDomain.questions?.length ? storedDomain.questions : domainFallback.questions,
+    exams: storedDomain.exams?.length ? storedDomain.exams : domainFallback.exams,
+    submissions: storedDomain.submissions?.length
+      ? storedDomain.submissions
+      : domainFallback.submissions,
+    notifications: storedDomain.notifications?.length
+      ? storedDomain.notifications
+      : domainFallback.notifications,
+    activityLogs: storedDomain.activityLogs?.length
+      ? storedDomain.activityLogs
+      : domainFallback.activityLogs,
+    settings: storedDomain.settings ?? domainFallback.settings,
   };
 }
 
-function getDefaultSeedData(): PersistedAppData {
-  if (isGasEnvironment()) {
-    return {
-      users: [],
-      departments: [],
-      categories: [],
-      complaints: [],
-      histories: [],
-      auditLogs: [],
-      notifications: [],
-      news: [],
-      faqs: [],
-      ratings: [],
-      settings: getEmptyGasSettings(),
-      lastSubmittedTrackingNumber: null,
-    };
-  }
-  return {
-    users: usersSeed as UserRecord[],
-    departments: departmentsSeed as DepartmentRecord[],
-    categories: categoriesSeed as CategoryRecord[],
-    complaints: complaintsSeed as ComplaintRecord[],
-    histories: historiesSeed as ComplaintHistoryRecord[],
-    auditLogs: auditLogsSeed as AuditLogRecord[],
-    notifications: notificationsSeed as NotificationRecord[],
-    news: newsSeed as NewsRecord[],
-    faqs: faqsSeed as FaqRecord[],
-    ratings: ratingsSeed as SatisfactionRatingRecord[],
-    settings: settingsSeed as SystemSettings,
-    lastSubmittedTrackingNumber: null,
-  };
-}
+const localTombstones = new Map<string, number>();
+const localMutationTs = new Map<string, string>();
+const TOMBSTONE_TTL_MS = 60000;
 
-function loadInitialAppData(): PersistedAppData {
-  const defaults = getDefaultSeedData();
-  if (isGasEnvironment()) {
-    return defaults;
-  }
-  try {
-    const raw = readStorageItem(STORAGE_KEYS.APP_STATE);
-    if (!raw) return defaults;
-    const parsed = JSON.parse(raw) as Partial<PersistedAppData>;
-    return {
-      users: parsed.users && parsed.users.length > 0 ? parsed.users : defaults.users,
-      departments:
-        parsed.departments && parsed.departments.length > 0
-          ? parsed.departments
-          : defaults.departments,
-      categories:
-        parsed.categories && parsed.categories.length > 0
-          ? parsed.categories
-          : defaults.categories,
-      complaints:
-        parsed.complaints && parsed.complaints.length > 0
-          ? parsed.complaints
-          : defaults.complaints,
-      histories:
-        parsed.histories && parsed.histories.length > 0 ? parsed.histories : defaults.histories,
-      auditLogs:
-        parsed.auditLogs && parsed.auditLogs.length > 0 ? parsed.auditLogs : defaults.auditLogs,
-      notifications:
-        parsed.notifications && parsed.notifications.length > 0
-          ? parsed.notifications
-          : defaults.notifications,
-      news: parsed.news && parsed.news.length > 0 ? parsed.news : defaults.news,
-      faqs: parsed.faqs && parsed.faqs.length > 0 ? parsed.faqs : defaults.faqs,
-      ratings: parsed.ratings && parsed.ratings.length > 0 ? parsed.ratings : defaults.ratings,
-      settings: parsed.settings ?? defaults.settings,
-      lastSubmittedTrackingNumber: parsed.lastSubmittedTrackingNumber ?? null,
-    };
-  } catch {
-    return defaults;
+function markLocalTombstone(ids: string[]): void {
+  const now = Date.now();
+  for (const id of ids) {
+    if (id) localTombstones.set(id, now);
   }
 }
 
-function getActiveSessionIdSafe(): string | null {
-  try {
-    const raw = readStorageItem(STORAGE_KEYS.AUTH_STATE);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as { sessionId?: string | null };
-    return parsed?.sessionId ?? null;
-  } catch {
-    return null;
+function markLocalMutation(id: string): void {
+  if (id) localMutationTs.set(id, new Date().toISOString());
+}
+
+function persistUsers(users: User[], syncServer = true): void {
+  writeStorageJson(STORAGE_KEYS.USERS_STATE, users, PROTECTED_KEYS);
+  if (syncServer) {
+    queueServerStateSync({ users });
   }
 }
 
-function persistAppData(data: PersistedAppData): void {
-  if (!isGasEnvironment()) {
-    try {
-      writeStorageItem(STORAGE_KEYS.APP_STATE, JSON.stringify(data), true);
-    } catch {
-      // Graceful in-memory continuation on QuotaExceededError
-    }
-  }
-  try {
-    const g = (
-      globalThis as {
-        google?: {
-          script?: {
-            run?: {
-              withSuccessHandler?: (
-                cb: (res: {
-                  ok?: boolean;
-                  code?: string;
-                  reason?: string;
-                  revision?: number;
-                  fingerprint?: string;
-                  latestData?: Record<string, unknown>;
-                } | null) => void
-              ) => {
-                withFailureHandler?: (cb: () => void) => {
-                  syncEntityState?: (d: PersistedAppData & { expectedRevision?: number | null }) => void;
-                  saveAppData?: (d: PersistedAppData & { expectedRevision?: number | null }) => void;
-                };
-              };
-              syncEntityState?: (d: PersistedAppData & { expectedRevision?: number | null }) => void;
-              saveAppData?: (d: PersistedAppData & { expectedRevision?: number | null }) => void;
-            };
-          };
-        };
+function persistState(
+  state: PersistedDomainState,
+  syncServer = true,
+  changedKeys?: Array<keyof PersistedDomainState>,
+): void {
+  writeStorageJson(STORAGE_KEYS.APP_STATE, state, PROTECTED_KEYS);
+  if (syncServer) {
+    if (changedKeys && changedKeys.length > 0) {
+      const patch: Record<string, unknown> = {};
+      for (const k of changedKeys) {
+        patch[k] = state[k];
       }
-    ).google;
-    const run = g?.script?.run;
-    if (!run) return;
-    const method = run.syncEntityState ? 'syncEntityState' : run.saveAppData ? 'saveAppData' : null;
-    if (!method) return;
-
-    useAppStore.setState((s) => ({
-      inFlightMutations: s.inFlightMutations + 1,
-      isMutating: true,
-    }));
-
-    const finishMutation = () => {
-      useAppStore.setState((s) => {
-        const nextCount = Math.max(0, s.inFlightMutations - 1);
-        return { inFlightMutations: nextCount, isMutating: nextCount > 0 };
-      });
-    };
-
-    const payload = {
-      ...data,
-      sessionId: getActiveSessionIdSafe(),
-      expectedRevision: useAppStore.getState().serverRevision,
-    };
-    if (run.withSuccessHandler) {
-      const handler = run.withSuccessHandler((res) => {
-        finishMutation();
-        if (res && (res.code === 'CONFLICT' || res.reason === 'CONFLICT') && res.latestData) {
-          useAppStore.getState().hydrateFromServer(res.latestData);
-          useUiStore.getState().addToast(ui.system.syncConflictToast, 'warning');
-          return;
-        }
-        if (res?.ok && (typeof res.revision === 'number' || typeof res.fingerprint === 'string')) {
-          useAppStore.setState({
-            serverRevision: typeof res.revision === 'number' ? res.revision : useAppStore.getState().serverRevision,
-            serverFingerprint: typeof res.fingerprint === 'string' ? res.fingerprint : useAppStore.getState().serverFingerprint,
-          });
-        }
-      });
-      if (handler.withFailureHandler) {
-        handler.withFailureHandler(() => {
-          finishMutation();
-        })[method]?.(payload);
-      } else {
-        (handler as unknown as Record<string, (d: unknown) => void>)[method]?.(payload);
-      }
+      queueServerStateSync(patch);
     } else {
-      finishMutation();
-      run[method]?.(payload);
+      queueServerStateSync(state as unknown as Record<string, unknown>);
     }
-  } catch {
-    useAppStore.setState({ inFlightMutations: 0, isMutating: false });
   }
 }
 
-export interface SubmitComplaintInput {
-  isAnonymous: boolean;
-  reporterName: string;
-  reporterPhone: string;
-  reporterEmail: string;
-  reporterAddress: string;
-  preferredContact: ContactChannel;
-  title: string;
-  categoryId: string;
-  priority: ComplaintPriority;
-  incidentDate: string;
-  incidentLocation: string;
-  province: string;
-  district: string;
-  subdistrict: string;
-  departmentId: string | null;
-  description: string;
-  attachments: AttachmentItem[];
-}
-
-interface ActorInfo {
-  id: string;
-  fullName: string;
-  role: UserRole;
-}
-
-interface AppStoreState extends PersistedAppData {
-  submitComplaint: (input: SubmitComplaintInput, initialDetailLabel: string, initialStepLabel: string, nextStepLabel: string) => ComplaintRecord;
-  updateInternalNotes: (complaintId: string, notes: string, actor: ActorInfo) => void;
-  changeComplaintStatus: (
-    complaintId: string,
-    newStatus: ComplaintStatus,
-    reason: string,
-    resolutionSummary: string,
-    isPublicResolution: boolean,
-    actor: ActorInfo
+interface AppStore extends InitialStoreData {
+  addActivityLog: (
+    userId: string,
+    action: string,
+    targetType: ActivityLog['targetType'],
+    targetId: string,
+    details: string,
   ) => void;
-  assignComplaint: (
-    complaintId: string,
-    departmentId: string,
-    assignedOfficerId: string,
-    dueDate: string,
-    note: string,
-    actor: ActorInfo
+  addUser: (user: Omit<User, 'id' | 'createdAt' | 'updatedAt'>) => User;
+  updateUser: (userId: string, patch: Partial<User>) => void;
+  addCategory: (category: Omit<Category, 'id' | 'createdAt'>) => Category;
+  updateCategory: (categoryId: string, patch: Partial<Category>) => void;
+  deleteCategory: (categoryId: string) => void;
+  addCourse: (course: Omit<Course, 'id' | 'createdAt' | 'updatedAt'>) => Course;
+  updateCourse: (courseId: string, patch: Partial<Course>) => void;
+  deleteCourse: (courseId: string) => void;
+  addQuestion: (question: Omit<Question, 'id' | 'createdAt' | 'updatedAt'>) => Question;
+  updateQuestion: (questionId: string, patch: Partial<Question>) => void;
+  deleteQuestion: (questionId: string) => void;
+  addExam: (exam: Omit<Exam, 'id' | 'createdAt' | 'updatedAt'>) => Exam;
+  updateExam: (examId: string, patch: Partial<Exam>) => void;
+  deleteExam: (examId: string) => void;
+  duplicateExam: (examId: string) => Exam | null;
+  startExamAttempt: (examId: string, studentId: string) => Submission;
+  saveSubmissionAnswer: (submissionId: string, answer: SubmissionAnswer, tabSwitchCount?: number) => void;
+  submitExamAttempt: (submissionId: string, durationSeconds: number) => Submission | null;
+  gradeSubmission: (
+    submissionId: string,
+    graderId: string,
+    gradedAnswers: SubmissionAnswer[],
+    publishResult: boolean,
   ) => void;
-  addProgressUpdate: (
-    complaintId: string,
-    payload: {
-      detail: string;
-      stepCompleted: string;
-      inspectionResult: string;
-      obstacles: string;
-      nextStep: string;
-      nextScheduleDate: string | null;
-      isVisibleToCitizen: boolean;
-      newStatus?: ComplaintStatus;
-    },
-    actor: ActorInfo
-  ) => void;
-  submitSatisfactionRating: (payload: Omit<SatisfactionRatingRecord, 'id' | 'createdAt'>) => void;
   markNotificationRead: (notificationId: string) => void;
   markNotificationUnread: (notificationId: string) => void;
   markAllNotificationsRead: (userId: string) => void;
   dismissNotification: (notificationId: string) => void;
   clearAllNotifications: (userId: string) => void;
-  saveDepartment: (dept: Omit<DepartmentRecord, 'id' | 'createdAt' | 'updatedAt'> & { id?: string }, actor: ActorInfo) => void;
-  saveCategory: (cat: Omit<CategoryRecord, 'id' | 'createdAt' | 'updatedAt'> & { id?: string }, actor: ActorInfo) => void;
-  saveUser: (user: Omit<UserRecord, 'id' | 'createdAt' | 'updatedAt' | 'lastLoginAt'> & { id?: string }, actor: ActorInfo) => void;
-  updateSettings: (nextSettings: SystemSettings, actor: ActorInfo) => void;
-  saveNews: (item: Omit<NewsRecord, 'id'> & { id?: string }, actor: ActorInfo) => void;
-  deleteNews: (id: string, actor: ActorInfo) => void;
-  saveFaq: (item: Omit<FaqRecord, 'id'> & { id?: string }, actor: ActorInfo) => void;
-  deleteFaq: (id: string, actor: ActorInfo) => void;
-  serverRevision: number | null;
-  serverFingerprint: string | null;
-  inFlightMutations: number;
-  isMutating: boolean;
+  updateSettings: (patch: Partial<SystemSettings>, actorId: string) => void;
   hydrateFromServer: (
-    serverData: Partial<PersistedAppData> & {
-      revision?: number;
-      fingerprint?: string;
-      storageSync?: { activeFileMap?: Record<string, string>; deletedFileIds?: string[] };
-    }
+    payload: Omit<Partial<InitialStoreData>, 'settings'> & { settings?: SystemSettings | null },
+    serverSyncedAt?: string,
+    isAuthoritativeSnapshot?: boolean,
   ) => void;
 }
 
-const knownServerIds: Record<string, Set<string>> = {};
+const initialState = loadInitialAppState();
 
-function mergeCollectionById<T extends { id: string; updatedAt?: string; createdAt?: string }>(
-  key: string,
-  localItems: T[],
-  serverItems: T[] | undefined
-): T[] {
-  if (!Array.isArray(serverItems)) return localItems;
+export const useAppStore = create<AppStore>((set, get) => ({
+  ...initialState,
 
-  if (isGasEnvironment() && serverItems.length === 0) {
-    knownServerIds[key] = new Set();
-    return [];
-  }
+  addActivityLog: (userId, action, targetType, targetId, details) => {
+    const newLog: ActivityLog = {
+      id: `log-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      userId,
+      action,
+      targetType,
+      targetId,
+      details,
+      createdAt: new Date().toISOString(),
+    };
+    set((state) => {
+      const nextDomain = extractDomain(state);
+      const nextLogs = [newLog, ...state.activityLogs];
+      persistState({ ...nextDomain, activityLogs: nextLogs });
+      return { activityLogs: nextLogs };
+    });
+  },
 
-  const prevKnown = knownServerIds[key] ?? new Set<string>();
-  const serverMap = new Map<string, T>();
-  for (const item of serverItems) {
-    if (item && item.id) {
-      serverMap.set(item.id, item);
-    }
-  }
+  addUser: (userInput) => {
+    const now = new Date().toISOString();
+    const created: User = {
+      ...normalizeUserFields(userInput),
+      id: `usr-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      createdAt: now,
+      updatedAt: now,
+    };
+    set((state) => {
+      const nextUsers = [created, ...state.users];
+      persistUsers(nextUsers);
+      return { users: nextUsers };
+    });
+    return created;
+  },
 
-  const mergedMap = new Map<string, T>();
+  updateUser: (userId, patch) => {
+    const cleanPatch = normalizeUserFields(patch);
+    set((state) => {
+      const nextUsers = state.users.map((u) =>
+        u.id === userId ? { ...u, ...cleanPatch, updatedAt: new Date().toISOString() } : u,
+      );
+      persistUsers(nextUsers);
+      return { users: nextUsers };
+    });
+  },
 
-  // 1. Add/update items from server, resolving conflicts by newer timestamp
-  for (const [id, sItem] of serverMap.entries()) {
-    const lItem = localItems.find((x) => x.id === id);
-    if (!lItem) {
-      mergedMap.set(id, sItem);
-    } else {
-      const sTime = Date.parse(sItem.updatedAt || sItem.createdAt || '') || 0;
-      const lTime = Date.parse(lItem.updatedAt || lItem.createdAt || '') || 0;
-      mergedMap.set(id, lTime > sTime ? lItem : sItem);
-    }
-  }
+  addCategory: (catInput) => {
+    const created: Category = {
+      ...catInput,
+      name: normalizeText(catInput.name),
+      description: normalizeText(catInput.description),
+      id: `cat-${Date.now()}`,
+      createdAt: new Date().toISOString(),
+    };
+    set((state) => {
+      const next: PersistedDomainState = {
+        ...extractDomain(state),
+        categories: [...state.categories, created],
+      };
+      persistState(next);
+      return next;
+    });
+    return created;
+  },
 
-  // 2. Preserve local items that were NOT previously known from server (pending local creations)
-  //    While removing items that WERE previously on server and are now deleted on server.
-  for (const lItem of localItems) {
-    if (!serverMap.has(lItem.id) && !prevKnown.has(lItem.id)) {
-      mergedMap.set(lItem.id, lItem);
-    }
-  }
+  updateCategory: (categoryId, patch) => {
+    const cleanPatch = {
+      ...patch,
+      ...(patch.name !== undefined ? { name: normalizeText(patch.name) } : {}),
+      ...(patch.description !== undefined ? { description: normalizeText(patch.description) } : {}),
+    };
+    set((state) => {
+      const next: PersistedDomainState = {
+        ...extractDomain(state),
+        categories: state.categories.map((c) => (c.id === categoryId ? { ...c, ...cleanPatch } : c)),
+      };
+      persistState(next);
+      return next;
+    });
+  },
 
-  knownServerIds[key] = new Set(serverMap.keys());
-  return Array.from(mergedMap.values());
-}
+  deleteCategory: (categoryId) => {
+    set((state) => {
+      const next: PersistedDomainState = {
+        ...extractDomain(state),
+        categories: state.categories.filter((c) => c.id !== categoryId),
+      };
+      persistState(next);
+      return next;
+    });
+  },
 
-const initialData = loadInitialAppData();
+  addCourse: (courseInput) => {
+    const now = new Date().toISOString();
+    const created: Course = {
+      ...courseInput,
+      code: normalizeCode(courseInput.code),
+      name: normalizeText(courseInput.name),
+      description: normalizeText(courseInput.description),
+      id: `crs-${Date.now()}`,
+      createdAt: now,
+      updatedAt: now,
+    };
+    set((state) => {
+      const next: PersistedDomainState = {
+        ...extractDomain(state),
+        courses: [...state.courses, created],
+      };
+      persistState(next);
+      return next;
+    });
+    return created;
+  },
 
-function extractPersisted(state: AppStoreState): PersistedAppData {
-  return {
-    users: state.users,
-    departments: state.departments,
-    categories: state.categories,
-    complaints: state.complaints,
-    histories: state.histories,
-    auditLogs: state.auditLogs,
-    notifications: state.notifications,
-    news: state.news,
-    faqs: state.faqs,
-    ratings: state.ratings,
-    settings: state.settings,
-    lastSubmittedTrackingNumber: state.lastSubmittedTrackingNumber,
-  };
-}
+  updateCourse: (courseId, patch) => {
+    const cleanPatch = {
+      ...patch,
+      ...(patch.code !== undefined ? { code: normalizeCode(patch.code) } : {}),
+      ...(patch.name !== undefined ? { name: normalizeText(patch.name) } : {}),
+      ...(patch.description !== undefined ? { description: normalizeText(patch.description) } : {}),
+    };
+    set((state) => {
+      const next: PersistedDomainState = {
+        ...extractDomain(state),
+        courses: state.courses.map((c) =>
+          c.id === courseId ? { ...c, ...cleanPatch, updatedAt: new Date().toISOString() } : c,
+        ),
+      };
+      persistState(next);
+      return next;
+    });
+  },
 
-export const useAppStore = create<AppStoreState>((set, get) => ({
-  ...initialData,
-  serverRevision: null,
-  serverFingerprint: null,
-  inFlightMutations: 0,
-  isMutating: false,
+  deleteCourse: (courseId) => {
+    set((state) => {
+      const next: PersistedDomainState = {
+        ...extractDomain(state),
+        courses: state.courses.filter((c) => c.id !== courseId),
+      };
+      persistState(next);
+      return next;
+    });
+  },
 
-  submitComplaint: (input, initialDetailLabel, initialStepLabel, nextStepLabel) => {
-    const now = new Date();
-    const nowIso = now.toISOString();
-    const beYear = now.getFullYear() + 543;
+  addQuestion: (qInput) => {
+    const now = new Date().toISOString();
+    const created: Question = {
+      ...qInput,
+      id: `qst-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      createdAt: now,
+      updatedAt: now,
+    };
+    set((state) => {
+      const next: PersistedDomainState = {
+        ...extractDomain(state),
+        questions: [created, ...state.questions],
+      };
+      persistState(next);
+      return next;
+    });
+    return created;
+  },
+
+  updateQuestion: (questionId, patch) => {
+    set((state) => {
+      const next: PersistedDomainState = {
+        ...extractDomain(state),
+        questions: state.questions.map((q) =>
+          q.id === questionId ? { ...q, ...patch, updatedAt: new Date().toISOString() } : q,
+        ),
+      };
+      persistState(next);
+      return next;
+    });
+  },
+
+  deleteQuestion: (questionId) => {
+    set((state) => {
+      const next: PersistedDomainState = {
+        ...extractDomain(state),
+        questions: state.questions.filter((q) => q.id !== questionId),
+      };
+      persistState(next);
+      return next;
+    });
+  },
+
+  addExam: (examInput) => {
+    const now = new Date().toISOString();
+    const created: Exam = {
+      ...examInput,
+      id: `exm-${Date.now()}`,
+      createdAt: now,
+      updatedAt: now,
+    };
+    const newNotifications: Notification[] =
+      created.status === 'published'
+        ? created.assignedStudentIds.map((studentId) => ({
+            id: `ntf-${Date.now()}-${studentId}`,
+            userId: studentId,
+            type: 'new_exam',
+            title: created.title,
+            message: created.description,
+            relatedExamId: created.id,
+            relatedSubmissionId: null,
+            isRead: false,
+            createdAt: now,
+          }))
+        : [];
+    set((state) => {
+      const next: PersistedDomainState = {
+        ...extractDomain(state),
+        exams: [created, ...state.exams],
+        notifications: [...newNotifications, ...state.notifications],
+      };
+      persistState(next);
+      return next;
+    });
+    return created;
+  },
+
+  updateExam: (examId, patch) => {
+    set((state) => {
+      const next: PersistedDomainState = {
+        ...extractDomain(state),
+        exams: state.exams.map((e) =>
+          e.id === examId ? { ...e, ...patch, updatedAt: new Date().toISOString() } : e,
+        ),
+      };
+      persistState(next);
+      return next;
+    });
+  },
+
+  deleteExam: (examId) => {
+    set((state) => {
+      const next: PersistedDomainState = {
+        ...extractDomain(state),
+        exams: state.exams.filter((e) => e.id !== examId),
+      };
+      persistState(next);
+      return next;
+    });
+  },
+
+  duplicateExam: (examId) => {
+    const target = get().exams.find((e) => e.id === examId);
+    if (!target) return null;
+    const now = new Date().toISOString();
+    const copy: Exam = {
+      ...target,
+      id: `exm-${Date.now()}`,
+      title: `${target.title} (2)`,
+      status: 'draft',
+      createdAt: now,
+      updatedAt: now,
+    };
+    set((state) => {
+      const next: PersistedDomainState = {
+        ...extractDomain(state),
+        exams: [copy, ...state.exams],
+      };
+      persistState(next);
+      return next;
+    });
+    return copy;
+  },
+
+  startExamAttempt: (examId, studentId) => {
     const state = get();
-    const nextSeq = state.complaints.length + 1;
-    let trackingNumber = `CMP-${beYear}-${String(nextSeq).padStart(4, '0')}`;
-    const existingSet = new Set(state.complaints.map((c) => c.trackingNumber));
-    let counter = nextSeq;
-    while (existingSet.has(trackingNumber)) {
-      counter += 1;
-      trackingNumber = `CMP-${beYear}-${String(counter).padStart(4, '0')}`;
-    }
-
-    const category = state.categories.find((c) => c.id === input.categoryId);
-    const id = `cmp-${Date.now()}`;
-    const newComplaint: ComplaintRecord = {
-      id,
-      trackingNumber: normalizeCode(trackingNumber),
-      title: normalizeText(input.title),
-      description: normalizeText(input.description),
-      typeCode: category?.typeCode ?? 'GENERAL',
-      categoryId: input.categoryId,
-      priority: input.priority,
-      status: 'pending_intake',
-      isAnonymous: input.isAnonymous,
-      reporterName: input.isAnonymous ? '' : normalizeText(input.reporterName),
-      reporterPhone: input.isAnonymous ? '' : normalizePhoneNumber(input.reporterPhone),
-      reporterEmail: input.isAnonymous ? '' : normalizeIdentifier(input.reporterEmail),
-      reporterAddress: input.isAnonymous ? '' : normalizeText(input.reporterAddress),
-      preferredContact: input.preferredContact,
-      incidentDate: input.incidentDate,
-      incidentLocation: normalizeText(input.incidentLocation),
-      province: input.province,
-      district: input.district,
-      subdistrict: input.subdistrict,
-      departmentId: input.departmentId || null,
-      assignedOfficerId: null,
-      intakeOfficerId: null,
-      dueDate: null,
-      attachments: input.attachments,
-      internalNotes: '',
-      resolutionSummary: '',
-      rejectionOrCloseReason: '',
-      isPublicResolution: false,
-      createdAt: nowIso,
-      updatedAt: nowIso,
-      completedAt: null,
-    };
-
-    const newHistory: ComplaintHistoryRecord = {
-      id: `hist-${Date.now()}`,
-      complaintId: id,
-      actionType: 'status_change',
-      fromStatus: null,
-      toStatus: 'pending_intake',
-      actorId: null,
-      actorName: input.isAnonymous ? '' : input.reporterName,
-      departmentId: input.departmentId || null,
-      assignedToId: null,
-      detail: initialDetailLabel,
-      stepCompleted: initialStepLabel,
-      inspectionResult: '',
-      obstacles: '',
-      nextStep: nextStepLabel,
-      nextScheduleDate: null,
-      attachments: [],
-      isVisibleToCitizen: true,
-      createdAt: nowIso,
-    };
-
-    const intakeOfficers = state.users.filter(
-      (u) => u.role === 'complaint_officer' && u.status === 'active'
+    const existingInProgress = state.submissions.find(
+      (s) => s.examId === examId && s.studentId === studentId && s.status === 'in_progress',
     );
-    const newNotifications: NotificationRecord[] = intakeOfficers.map((officer, idx) => ({
-      id: `noti-${Date.now()}-${idx}`,
-      recipientType: 'officer',
-      recipientUserId: officer.id,
-      complaintId: id,
-      trackingNumber,
-      channel: 'system',
-      title: trackingNumber,
-      message: input.title,
-      isRead: false,
-      createdAt: nowIso,
+    if (existingInProgress) return existingInProgress;
+
+    const exam = state.exams.find((e) => e.id === examId);
+    const attemptCount = state.submissions.filter(
+      (s) => s.examId === examId && s.studentId === studentId,
+    ).length;
+
+    const questionIds = exam?.questionIds ?? [];
+    const answers: SubmissionAnswer[] = questionIds.map((qid) => ({
+      questionId: qid,
+      selectedOptionIds: [],
+      textAnswer: '',
+      flagged: false,
+      awardedPoints: null,
+      teacherComment: '',
+      isGraded: false,
     }));
 
-    set((prev) => {
-      const next: AppStoreState = {
-        ...prev,
-        complaints: [newComplaint, ...prev.complaints],
-        histories: [...prev.histories, newHistory],
-        notifications: [...newNotifications, ...prev.notifications],
-        lastSubmittedTrackingNumber: trackingNumber,
+    const created: Submission = {
+      id: `sub-${Date.now()}`,
+      examId,
+      studentId,
+      attemptNumber: attemptCount + 1,
+      status: 'in_progress',
+      answers,
+      totalScore: null,
+      maxScore: exam?.totalPoints ?? 0,
+      percentage: null,
+      passed: null,
+      startedAt: new Date().toISOString(),
+      submittedAt: null,
+      gradedAt: null,
+      gradedBy: null,
+      durationSeconds: 0,
+      tabSwitchCount: 0,
+      resultPublished: false,
+    };
+
+    set((curr) => {
+      const next: PersistedDomainState = {
+        ...extractDomain(curr),
+        submissions: [created, ...curr.submissions],
       };
-      persistAppData(extractPersisted(next));
-      try {
-        const g = (globalThis as { google?: { script?: { run?: { submitPublicComplaint?: (c: ComplaintRecord, h: ComplaintHistoryRecord, n: NotificationRecord[]) => void } } } }).google;
-        g?.script?.run?.submitPublicComplaint?.(newComplaint, newHistory, newNotifications);
-      } catch {
-        // Ignore outside Project A GAS
-      }
+      persistState(next);
       return next;
     });
-
-    return newComplaint;
+    return created;
   },
 
-  updateInternalNotes: (complaintId, notes, actor) => {
-    const nowIso = new Date().toISOString();
-    set((prev) => {
-      const complaints = prev.complaints.map((c) =>
-        c.id === complaintId ? { ...c, internalNotes: notes, updatedAt: nowIso } : c
-      );
-      const audit: AuditLogRecord = {
-        id: `aud-${Date.now()}`,
-        actorId: actor.id,
-        actorName: actor.fullName,
-        actorRole: actor.role,
-        action: 'UPDATE_INTERNAL_NOTES',
-        targetType: 'complaint',
-        targetId: complaintId,
-        summary: complaintId,
-        createdAt: nowIso,
+  saveSubmissionAnswer: (submissionId, answer, tabSwitchCount) => {
+    set((state) => {
+      const next: PersistedDomainState = {
+        ...extractDomain(state),
+        submissions: state.submissions.map((sub) => {
+          if (sub.id !== submissionId) return sub;
+          const updatedAnswers = sub.answers.some((a) => a.questionId === answer.questionId)
+            ? sub.answers.map((a) => (a.questionId === answer.questionId ? answer : a))
+            : [...sub.answers, answer];
+          return {
+            ...sub,
+            answers: updatedAnswers,
+            tabSwitchCount: tabSwitchCount ?? sub.tabSwitchCount,
+          };
+        }),
       };
-      const next: AppStoreState = {
-        ...prev,
-        complaints,
-        auditLogs: [audit, ...prev.auditLogs],
-      };
-      persistAppData(extractPersisted(next));
+      persistState(next);
       return next;
     });
   },
 
-  changeComplaintStatus: (
-    complaintId,
-    newStatus,
-    reason,
-    resolutionSummary,
-    isPublicResolution,
-    actor
-  ) => {
-    const nowIso = new Date().toISOString();
-    set((prev) => {
-      const target = prev.complaints.find((c) => c.id === complaintId);
-      if (!target) return prev;
-      const isTerminal =
-        newStatus === 'completed' || newStatus === 'rejected' || newStatus === 'closed';
-      const category = prev.categories.find((cat) => cat.id === target.categoryId);
-      const defaultDue =
-        target.dueDate ??
-        new Date(
-          Date.now() + (category?.slaDays ?? prev.settings.slaDefaultDays) * 86400000
-        ).toISOString();
+  submitExamAttempt: (submissionId, durationSeconds) => {
+    const state = get();
+    const submission = state.submissions.find((s) => s.id === submissionId);
+    if (!submission || submission.status !== 'in_progress') return submission ?? null;
 
-      const complaints = prev.complaints.map((c) =>
-        c.id === complaintId
-          ? {
-              ...c,
-              status: newStatus,
-              intakeOfficerId: c.intakeOfficerId ?? actor.id,
-              departmentId: c.departmentId ?? category?.defaultDepartmentId ?? null,
-              dueDate: defaultDue,
-              resolutionSummary: resolutionSummary || c.resolutionSummary,
-              rejectionOrCloseReason: reason || c.rejectionOrCloseReason,
-              isPublicResolution,
-              updatedAt: nowIso,
-              completedAt: isTerminal ? nowIso : c.completedAt,
-            }
-          : c
-      );
+    const exam = state.exams.find((e) => e.id === submission.examId);
+    const questionMap = new Map(state.questions.map((q) => [q.id, q]));
 
-      const historyItem: ComplaintHistoryRecord = {
-        id: `hist-${Date.now()}`,
-        complaintId,
-        actionType: isTerminal ? 'closure' : 'status_change',
-        fromStatus: target.status,
-        toStatus: newStatus,
-        actorId: actor.id,
-        actorName: actor.fullName,
-        departmentId: target.departmentId,
-        assignedToId: target.assignedOfficerId,
-        detail: reason || resolutionSummary || newStatus,
-        stepCompleted: newStatus,
-        inspectionResult: resolutionSummary,
-        obstacles: '',
-        nextStep: '',
-        nextScheduleDate: null,
-        attachments: [],
-        isVisibleToCitizen: true,
-        createdAt: nowIso,
-      };
+    let requiresManual = false;
+    let totalScore = 0;
 
-      const audit: AuditLogRecord = {
-        id: `aud-${Date.now()}`,
-        actorId: actor.id,
-        actorName: actor.fullName,
-        actorRole: actor.role,
-        action: `STATUS_${newStatus.toUpperCase()}`,
-        targetType: 'complaint',
-        targetId: complaintId,
-        summary: `${target.trackingNumber}: ${target.status} -> ${newStatus}`,
-        createdAt: nowIso,
-      };
+    const evaluatedAnswers: SubmissionAnswer[] = submission.answers.map((ans) => {
+      const q = questionMap.get(ans.questionId);
+      if (!q) return ans;
 
-      const newNotis: NotificationRecord[] = [];
-      if (target.assignedOfficerId) {
-        newNotis.push({
-          id: `noti-${Date.now()}`,
-          recipientType: 'officer',
-          recipientUserId: target.assignedOfficerId,
-          complaintId,
-          trackingNumber: target.trackingNumber,
-          channel: 'system',
-          title: target.trackingNumber,
-          message: reason || resolutionSummary || newStatus,
-          isRead: false,
-          createdAt: nowIso,
-        });
+      if (q.type === 'essay' || q.type === 'short_answer') {
+        requiresManual = true;
+        return { ...ans, isGraded: false, awardedPoints: null };
       }
 
-      const next: AppStoreState = {
-        ...prev,
-        complaints,
-        histories: [...prev.histories, historyItem],
-        auditLogs: [audit, ...prev.auditLogs],
-        notifications: [...newNotis, ...prev.notifications],
-      };
-      persistAppData(extractPersisted(next));
-      return next;
-    });
-  },
-
-  assignComplaint: (complaintId, departmentId, assignedOfficerId, dueDate, note, actor) => {
-    const nowIso = new Date().toISOString();
-    set((prev) => {
-      const target = prev.complaints.find((c) => c.id === complaintId);
-      if (!target) return prev;
-      const nextStatus: ComplaintStatus =
-        target.status === 'pending_intake' || target.status === 'accepted'
-          ? 'investigating'
-          : target.status;
-      const officer = prev.users.find((u) => u.id === assignedOfficerId);
-
-      const complaints = prev.complaints.map((c) =>
-        c.id === complaintId
-          ? {
-              ...c,
-              departmentId,
-              assignedOfficerId,
-              intakeOfficerId: c.intakeOfficerId ?? actor.id,
-              dueDate: dueDate || c.dueDate,
-              status: nextStatus,
-              updatedAt: nowIso,
-            }
-          : c
-      );
-
-      const historyItem: ComplaintHistoryRecord = {
-        id: `hist-${Date.now()}`,
-        complaintId,
-        actionType: 'assignment',
-        fromStatus: target.status,
-        toStatus: nextStatus,
-        actorId: actor.id,
-        actorName: actor.fullName,
-        departmentId,
-        assignedToId: assignedOfficerId,
-        detail: note || officer?.fullName || assignedOfficerId,
-        stepCompleted: 'assignment',
-        inspectionResult: '',
-        obstacles: '',
-        nextStep: '',
-        nextScheduleDate: null,
-        attachments: [],
-        isVisibleToCitizen: true,
-        createdAt: nowIso,
-      };
-
-      const notification: NotificationRecord = {
-        id: `noti-${Date.now()}`,
-        recipientType: 'officer',
-        recipientUserId: assignedOfficerId,
-        complaintId,
-        trackingNumber: target.trackingNumber,
-        channel: 'system',
-        title: target.trackingNumber,
-        message: note || target.title,
-        isRead: false,
-        createdAt: nowIso,
-      };
-
-      const audit: AuditLogRecord = {
-        id: `aud-${Date.now()}`,
-        actorId: actor.id,
-        actorName: actor.fullName,
-        actorRole: actor.role,
-        action: 'ASSIGN_COMPLAINT',
-        targetType: 'complaint',
-        targetId: complaintId,
-        summary: `${target.trackingNumber} -> ${officer?.fullName ?? assignedOfficerId}`,
-        createdAt: nowIso,
-      };
-
-      const next: AppStoreState = {
-        ...prev,
-        complaints,
-        histories: [...prev.histories, historyItem],
-        notifications: [notification, ...prev.notifications],
-        auditLogs: [audit, ...prev.auditLogs],
-      };
-      persistAppData(extractPersisted(next));
-      return next;
-    });
-  },
-
-  addProgressUpdate: (complaintId, payload, actor) => {
-    const nowIso = new Date().toISOString();
-    set((prev) => {
-      const target = prev.complaints.find((c) => c.id === complaintId);
-      if (!target) return prev;
-      const nextStatus = payload.newStatus ?? target.status;
-
-      const complaints = prev.complaints.map((c) =>
-        c.id === complaintId
-          ? {
-              ...c,
-              status: nextStatus,
-              updatedAt: nowIso,
-            }
-          : c
-      );
-
-      const historyItem: ComplaintHistoryRecord = {
-        id: `hist-${Date.now()}`,
-        complaintId,
-        actionType: 'progress_update',
-        fromStatus: target.status,
-        toStatus: nextStatus,
-        actorId: actor.id,
-        actorName: actor.fullName,
-        departmentId: target.departmentId,
-        assignedToId: target.assignedOfficerId,
-        detail: payload.detail,
-        stepCompleted: payload.stepCompleted,
-        inspectionResult: payload.inspectionResult,
-        obstacles: payload.obstacles,
-        nextStep: payload.nextStep,
-        nextScheduleDate: payload.nextScheduleDate,
-        attachments: [],
-        isVisibleToCitizen: payload.isVisibleToCitizen,
-        createdAt: nowIso,
-      };
-
-      const audit: AuditLogRecord = {
-        id: `aud-${Date.now()}`,
-        actorId: actor.id,
-        actorName: actor.fullName,
-        actorRole: actor.role,
-        action: 'PROGRESS_UPDATE',
-        targetType: 'complaint',
-        targetId: complaintId,
-        summary: `${target.trackingNumber}: ${payload.stepCompleted || payload.detail}`,
-        createdAt: nowIso,
-      };
-
-      const progressNotis: NotificationRecord[] = [];
-      if (target.intakeOfficerId && target.intakeOfficerId !== actor.id) {
-        progressNotis.push({
-          id: `noti-${Date.now()}`,
-          recipientType: 'officer',
-          recipientUserId: target.intakeOfficerId,
-          complaintId,
-          trackingNumber: target.trackingNumber,
-          channel: 'system',
-          title: target.trackingNumber,
-          message: payload.detail,
-          isRead: false,
-          createdAt: nowIso,
-        });
+      let isCorrect = false;
+      if (q.type === 'multiple_choice' || q.type === 'true_false') {
+        isCorrect =
+          ans.selectedOptionIds.length === 1 && ans.selectedOptionIds[0] === q.correctAnswers[0];
+      } else if (q.type === 'multiple_select') {
+        const sortedUser = [...ans.selectedOptionIds].sort();
+        const sortedKey = [...q.correctAnswers].sort();
+        isCorrect =
+          sortedUser.length === sortedKey.length &&
+          sortedUser.every((val, idx) => val === sortedKey[idx]);
+      } else if (q.type === 'fill_in_blank') {
+        const userTxt = ans.textAnswer.trim().toLowerCase();
+        isCorrect = q.correctAnswers.some((k) => k.trim().toLowerCase() === userTxt);
       }
 
-      const next: AppStoreState = {
-        ...prev,
-        complaints,
-        histories: [...prev.histories, historyItem],
-        auditLogs: [audit, ...prev.auditLogs],
-        notifications: [...progressNotis, ...prev.notifications],
+      const awarded = isCorrect ? q.points : 0;
+      totalScore += awarded;
+      return { ...ans, isGraded: true, awardedPoints: awarded };
+    });
+
+    const now = new Date().toISOString();
+    const maxScore = exam?.totalPoints ?? submission.maxScore;
+    const pct = maxScore > 0 ? Math.round((totalScore / maxScore) * 1000) / 10 : 0;
+    const passed = pct >= (exam?.passingPercentage ?? 60);
+
+    const updatedSub: Submission = {
+      ...submission,
+      status: requiresManual ? 'submitted' : 'graded',
+      answers: evaluatedAnswers,
+      totalScore: requiresManual ? null : totalScore,
+      maxScore,
+      percentage: requiresManual ? null : pct,
+      passed: requiresManual ? null : passed,
+      submittedAt: now,
+      gradedAt: requiresManual ? null : now,
+      gradedBy: requiresManual ? null : exam?.teacherId ?? null,
+      durationSeconds,
+      resultPublished: !requiresManual,
+    };
+
+    const notif: Notification = {
+      id: `ntf-${Date.now()}`,
+      userId: submission.studentId,
+      type: 'exam_submitted',
+      title: exam?.title ?? '',
+      message: exam?.title ?? '',
+      relatedExamId: submission.examId,
+      relatedSubmissionId: submission.id,
+      isRead: false,
+      createdAt: now,
+    };
+
+    set((curr) => {
+      const next: PersistedDomainState = {
+        ...extractDomain(curr),
+        submissions: curr.submissions.map((s) => (s.id === submissionId ? updatedSub : s)),
+        notifications: [notif, ...curr.notifications],
       };
-      persistAppData(extractPersisted(next));
+      persistState(next);
       return next;
     });
+
+    return updatedSub;
   },
 
-  submitSatisfactionRating: (payload) => {
-    const nowIso = new Date().toISOString();
-    set((prev) => {
-      const newRating: SatisfactionRatingRecord = {
-        ...payload,
-        id: `rat-${Date.now()}`,
-        createdAt: nowIso,
+  gradeSubmission: (submissionId, graderId, gradedAnswers, publishResult) => {
+    const state = get();
+    const submission = state.submissions.find((s) => s.id === submissionId);
+    if (!submission) return;
+    const exam = state.exams.find((e) => e.id === submission.examId);
+    const totalScore = gradedAnswers.reduce((acc, a) => acc + (a.awardedPoints ?? 0), 0);
+    const maxScore = exam?.totalPoints ?? submission.maxScore;
+    const pct = maxScore > 0 ? Math.round((totalScore / maxScore) * 1000) / 10 : 0;
+    const passed = pct >= (exam?.passingPercentage ?? 60);
+    const now = new Date().toISOString();
+
+    const updatedSub: Submission = {
+      ...submission,
+      status: 'graded',
+      answers: gradedAnswers,
+      totalScore,
+      percentage: pct,
+      passed,
+      gradedAt: now,
+      gradedBy: graderId,
+      resultPublished: publishResult,
+    };
+
+    const notificationsToAdd: Notification[] = publishResult
+      ? [
+          {
+            id: `ntf-${Date.now()}`,
+            userId: submission.studentId,
+            type: 'result_published',
+            title: exam?.title ?? '',
+            message: `${totalScore}/${maxScore}`,
+            relatedExamId: submission.examId,
+            relatedSubmissionId: submission.id,
+            isRead: false,
+            createdAt: now,
+          },
+        ]
+      : [];
+
+    set((curr) => {
+      const next: PersistedDomainState = {
+        ...extractDomain(curr),
+        submissions: curr.submissions.map((s) => (s.id === submissionId ? updatedSub : s)),
+        notifications: [...notificationsToAdd, ...curr.notifications],
       };
-      const next: AppStoreState = {
-        ...prev,
-        ratings: [newRating, ...prev.ratings],
-      };
-      persistAppData(extractPersisted(next));
-      try {
-        const g = (globalThis as { google?: { script?: { run?: { submitPublicRating?: (r: SatisfactionRatingRecord) => void } } } }).google;
-        g?.script?.run?.submitPublicRating?.(newRating);
-      } catch {
-        // Ignore outside Project A GAS
-      }
+      persistState(next);
       return next;
     });
   },
 
   markNotificationRead: (notificationId) => {
-    set((prev) => {
-      const notifications = prev.notifications.map((n) =>
-        n.id === notificationId ? { ...n, isRead: true } : n
-      );
-      const next: AppStoreState = { ...prev, notifications };
-      persistAppData(extractPersisted(next));
+    markLocalMutation(notificationId);
+    set((state) => {
+      const target = state.notifications.find((n) => n.id === notificationId);
+      const next: PersistedDomainState = {
+        ...extractDomain(state),
+        notifications: state.notifications.map((n) =>
+          n.id === notificationId ? { ...n, isRead: true } : n,
+        ),
+      };
+      persistState(next, false);
+      callBatchNotificationsEndpoint(target?.userId ?? '', 'mark_read', [notificationId]);
       return next;
     });
   },
 
   markNotificationUnread: (notificationId) => {
-    set((prev) => {
-      const notifications = prev.notifications.map((n) =>
-        n.id === notificationId ? { ...n, isRead: false } : n
-      );
-      const next: AppStoreState = { ...prev, notifications };
-      persistAppData(extractPersisted(next));
+    markLocalMutation(notificationId);
+    set((state) => {
+      const target = state.notifications.find((n) => n.id === notificationId);
+      const next: PersistedDomainState = {
+        ...extractDomain(state),
+        notifications: state.notifications.map((n) =>
+          n.id === notificationId ? { ...n, isRead: false } : n,
+        ),
+      };
+      persistState(next, false);
+      callBatchNotificationsEndpoint(target?.userId ?? '', 'mark_unread', [notificationId]);
       return next;
     });
   },
 
   markAllNotificationsRead: (userId) => {
-    set((prev) => {
-      const notifications = prev.notifications.map((n) =>
-        n.recipientUserId === userId ? { ...n, isRead: true } : n
-      );
-      const next: AppStoreState = { ...prev, notifications };
-      persistAppData(extractPersisted(next));
+    set((state) => {
+      const affectedIds = state.notifications
+        .filter((n) => n.userId === userId && !n.isRead)
+        .map((n) => n.id);
+      affectedIds.forEach(markLocalMutation);
+      const next: PersistedDomainState = {
+        ...extractDomain(state),
+        notifications: state.notifications.map((n) =>
+          n.userId === userId ? { ...n, isRead: true } : n,
+        ),
+      };
+      persistState(next, false);
+      callBatchNotificationsEndpoint(userId, 'mark_all_read', affectedIds);
       return next;
     });
   },
 
   dismissNotification: (notificationId) => {
-    set((prev) => {
-      const notifications = prev.notifications.filter((n) => n.id !== notificationId);
-      const next: AppStoreState = { ...prev, notifications };
-      persistAppData(extractPersisted(next));
+    markLocalTombstone([notificationId]);
+    set((state) => {
+      const target = state.notifications.find((n) => n.id === notificationId);
+      const next: PersistedDomainState = {
+        ...extractDomain(state),
+        notifications: state.notifications.filter((n) => n.id !== notificationId),
+      };
+      persistState(next, false);
+      callBatchNotificationsEndpoint(target?.userId ?? '', 'dismiss', [notificationId]);
       return next;
     });
   },
 
   clearAllNotifications: (userId) => {
-    set((prev) => {
-      const notifications = prev.notifications.filter((n) => n.recipientUserId !== userId);
-      const next: AppStoreState = { ...prev, notifications };
-      persistAppData(extractPersisted(next));
+    set((state) => {
+      const removedIds = state.notifications
+        .filter((n) => n.userId === userId)
+        .map((n) => n.id);
+      markLocalTombstone(removedIds);
+      const next: PersistedDomainState = {
+        ...extractDomain(state),
+        notifications: state.notifications.filter((n) => n.userId !== userId),
+      };
+      persistState(next, false);
+      callBatchNotificationsEndpoint(userId, 'clear_all', removedIds);
       return next;
     });
   },
 
-  saveDepartment: (dept, actor) => {
-    const nowIso = new Date().toISOString();
-    const normalizedDept = {
-      ...dept,
-      code: normalizeCode(dept.code),
-      name: normalizeText(dept.name),
-      description: normalizeText(dept.description),
-      phone: normalizePhoneNumber(dept.phone),
-      email: normalizeIdentifier(dept.email),
-      headName: normalizeText(dept.headName),
-    };
-    set((prev) => {
-      const isEdit = Boolean(normalizedDept.id);
-      const id = normalizedDept.id ?? `dept-${Date.now()}`;
-      const departments = isEdit
-        ? prev.departments.map((d) =>
-            d.id === id ? { ...d, ...normalizedDept, updatedAt: nowIso } : d
-          )
-        : [
-            ...prev.departments,
-            { ...normalizedDept, id, createdAt: nowIso, updatedAt: nowIso } as DepartmentRecord,
-          ];
-      const audit: AuditLogRecord = {
-        id: `aud-${Date.now()}`,
-        actorId: actor.id,
-        actorName: actor.fullName,
-        actorRole: actor.role,
-        action: isEdit ? 'UPDATE_DEPARTMENT' : 'CREATE_DEPARTMENT',
-        targetType: 'department',
-        targetId: id,
-        summary: dept.name,
-        createdAt: nowIso,
-      };
-      const next: AppStoreState = {
-        ...prev,
-        departments,
-        auditLogs: [audit, ...prev.auditLogs],
-      };
-      persistAppData(extractPersisted(next));
-      return next;
-    });
-  },
-
-  saveCategory: (cat, actor) => {
-    const nowIso = new Date().toISOString();
-    set((prev) => {
-      const isEdit = Boolean(cat.id);
-      const id = cat.id ?? `cat-${Date.now()}`;
-      const categories = isEdit
-        ? prev.categories.map((c) => (c.id === id ? { ...c, ...cat, updatedAt: nowIso } : c))
-        : [
-            ...prev.categories,
-            { ...cat, id, createdAt: nowIso, updatedAt: nowIso } as CategoryRecord,
-          ];
-      const audit: AuditLogRecord = {
-        id: `aud-${Date.now()}`,
-        actorId: actor.id,
-        actorName: actor.fullName,
-        actorRole: actor.role,
-        action: isEdit ? 'UPDATE_CATEGORY' : 'CREATE_CATEGORY',
-        targetType: 'category',
-        targetId: id,
-        summary: cat.name,
-        createdAt: nowIso,
-      };
-      const next: AppStoreState = {
-        ...prev,
-        categories,
-        auditLogs: [audit, ...prev.auditLogs],
-      };
-      persistAppData(extractPersisted(next));
-      return next;
-    });
-  },
-
-  saveUser: (user, actor) => {
-    const nowIso = new Date().toISOString();
-    const normalizedUser = {
-      ...user,
-      username: normalizeIdentifier(user.username),
-      email: normalizeIdentifier(user.email),
-      phone: normalizePhoneNumber(user.phone),
-      fullName: normalizeText(user.fullName),
-      position: normalizeText(user.position),
-    };
-    set((prev) => {
-      const isEdit = Boolean(normalizedUser.id);
-      const id = normalizedUser.id ?? `user-${Date.now()}`;
-      const users = isEdit
-        ? prev.users.map((u) =>
-            u.id === id
-              ? {
-                  ...u,
-                  ...normalizedUser,
-                  password: normalizedUser.password ? normalizedUser.password : u.password,
-                  updatedAt: nowIso,
-                }
-              : u
-          )
-        : [
-            ...prev.users,
-            {
-              ...normalizedUser,
-              id,
-              createdAt: nowIso,
-              updatedAt: nowIso,
-              lastLoginAt: null,
-            } as UserRecord,
-          ];
-      const audit: AuditLogRecord = {
-        id: `aud-${Date.now()}`,
-        actorId: actor.id,
-        actorName: actor.fullName,
-        actorRole: actor.role,
-        action: isEdit ? 'UPDATE_USER' : 'CREATE_USER',
-        targetType: 'user',
-        targetId: id,
-        summary: `${user.username} (${user.role})`,
-        createdAt: nowIso,
-      };
-      const next: AppStoreState = {
-        ...prev,
-        users,
-        auditLogs: [audit, ...prev.auditLogs],
-      };
-      persistAppData(extractPersisted(next));
-      return next;
-    });
-  },
-
-  updateSettings: (nextSettings, actor) => {
-    const nowIso = new Date().toISOString();
-    set((prev) => {
-      const audit: AuditLogRecord = {
-        id: `aud-${Date.now()}`,
-        actorId: actor.id,
-        actorName: actor.fullName,
-        actorRole: actor.role,
-        action: 'UPDATE_SETTINGS',
+  updateSettings: (patch, actorId) => {
+    set((state) => {
+      const nextSettings = { ...state.settings, ...patch };
+      const log: ActivityLog = {
+        id: `log-${Date.now()}`,
+        userId: actorId,
+        action: 'settings',
         targetType: 'settings',
         targetId: 'system',
-        summary: nextSettings.systemOwner,
-        createdAt: nowIso,
+        details: nextSettings.systemOwner,
+        createdAt: new Date().toISOString(),
       };
-      const next: AppStoreState = {
-        ...prev,
+      const next: PersistedDomainState = {
+        ...extractDomain(state),
         settings: nextSettings,
-        auditLogs: [audit, ...prev.auditLogs],
+        activityLogs: [log, ...state.activityLogs],
       };
-      persistAppData(extractPersisted(next));
+      persistState(next);
       return next;
     });
   },
 
-  saveNews: (item, actor) => {
-    const nowIso = new Date().toISOString();
-    set((prev) => {
-      const isEdit = Boolean(item.id);
-      const id = item.id ?? `news-${Date.now()}`;
-      const news = isEdit
-        ? prev.news.map((n) => (n.id === id ? { ...n, ...item } : n))
-        : [{ ...item, id } as NewsRecord, ...prev.news];
-      const audit: AuditLogRecord = {
-        id: `aud-${Date.now()}`,
-        actorId: actor.id,
-        actorName: actor.fullName,
-        actorRole: actor.role,
-        action: isEdit ? 'UPDATE_NEWS' : 'CREATE_NEWS',
-        targetType: 'news',
-        targetId: id,
-        summary: item.title,
-        createdAt: nowIso,
-      };
-      const next: AppStoreState = {
-        ...prev,
-        news,
-        auditLogs: [audit, ...prev.auditLogs],
-      };
-      persistAppData(extractPersisted(next));
-      return next;
-    });
-  },
-
-  deleteNews: (id, actor) => {
-    const nowIso = new Date().toISOString();
-    set((prev) => {
-      const news = prev.news.filter((n) => n.id !== id);
-      const audit: AuditLogRecord = {
-        id: `aud-${Date.now()}`,
-        actorId: actor.id,
-        actorName: actor.fullName,
-        actorRole: actor.role,
-        action: 'DELETE_NEWS',
-        targetType: 'news',
-        targetId: id,
-        summary: id,
-        createdAt: nowIso,
-      };
-      const next: AppStoreState = {
-        ...prev,
-        news,
-        auditLogs: [audit, ...prev.auditLogs],
-      };
-      persistAppData(extractPersisted(next));
-      return next;
-    });
-  },
-
-  saveFaq: (item, actor) => {
-    const nowIso = new Date().toISOString();
-    set((prev) => {
-      const isEdit = Boolean(item.id);
-      const id = item.id ?? `faq-${Date.now()}`;
-      const faqs = isEdit
-        ? prev.faqs.map((f) => (f.id === id ? { ...f, ...item } : f))
-        : [...prev.faqs, { ...item, id } as FaqRecord];
-      const audit: AuditLogRecord = {
-        id: `aud-${Date.now()}`,
-        actorId: actor.id,
-        actorName: actor.fullName,
-        actorRole: actor.role,
-        action: isEdit ? 'UPDATE_FAQ' : 'CREATE_FAQ',
-        targetType: 'faq',
-        targetId: id,
-        summary: item.question,
-        createdAt: nowIso,
-      };
-      const next: AppStoreState = {
-        ...prev,
-        faqs,
-        auditLogs: [audit, ...prev.auditLogs],
-      };
-      persistAppData(extractPersisted(next));
-      return next;
-    });
-  },
-
-  deleteFaq: (id, actor) => {
-    const nowIso = new Date().toISOString();
-    set((prev) => {
-      const faqs = prev.faqs.filter((f) => f.id !== id);
-      const audit: AuditLogRecord = {
-        id: `aud-${Date.now()}`,
-        actorId: actor.id,
-        actorName: actor.fullName,
-        actorRole: actor.role,
-        action: 'DELETE_FAQ',
-        targetType: 'faq',
-        targetId: id,
-        summary: id,
-        createdAt: nowIso,
-      };
-      const next: AppStoreState = {
-        ...prev,
-        faqs,
-        auditLogs: [audit, ...prev.auditLogs],
-      };
-      persistAppData(extractPersisted(next));
-      return next;
-    });
-  },
-
-  hydrateFromServer: (serverData) => {
-    if (serverData.storageSync) {
-      syncImageCacheWithServer(
-        serverData.storageSync.activeFileMap,
-        serverData.storageSync.deletedFileIds
-      );
-    }
-    set((prev) => {
-      const next: AppStoreState = {
-        ...prev,
-        serverRevision:
-          typeof serverData.revision === 'number' ? serverData.revision : prev.serverRevision,
-        serverFingerprint:
-          typeof serverData.fingerprint === 'string'
-            ? serverData.fingerprint
-            : prev.serverFingerprint,
-        users: mergeCollectionById('users', prev.users, serverData.users),
-        departments: mergeCollectionById('departments', prev.departments, serverData.departments),
-        categories: mergeCollectionById('categories', prev.categories, serverData.categories),
-        complaints: mergeCollectionById('complaints', prev.complaints, serverData.complaints),
-        histories: mergeCollectionById('histories', prev.histories, serverData.histories),
-        auditLogs: mergeCollectionById('auditLogs', prev.auditLogs, serverData.auditLogs),
-        notifications: mergeCollectionById('notifications', prev.notifications, serverData.notifications),
-        news: mergeCollectionById('news', prev.news, serverData.news),
-        faqs: mergeCollectionById('faqs', prev.faqs, serverData.faqs),
-        ratings: mergeCollectionById('ratings', prev.ratings, serverData.ratings),
-        settings: serverData.settings !== undefined
-          ? (serverData.settings ?? getEmptyGasSettings())
-          : prev.settings,
-      };
-      if (!isGasEnvironment()) {
-        try {
-          writeStorageItem(STORAGE_KEYS.APP_STATE, JSON.stringify(extractPersisted(next)), true);
-        } catch {
-          // Ignore storage errors
+  hydrateFromServer: (payload, _serverSyncedAt, isAuthoritativeSnapshot = false) => {
+    set((state) => {
+      const resolveList = <
+        T extends { id: string; updatedAt?: string; createdAt?: string; deletedAt?: string | null },
+      >(
+        localList: T[],
+        serverList: T[] | undefined,
+        primaryTsKey: keyof T = 'updatedAt',
+        fallbackTsKey: keyof T = 'createdAt',
+      ): T[] => {
+        if (!serverList) return localList;
+        if (isAuthoritativeSnapshot && serverList.length === 0) {
+          return [];
         }
-      }
-      return next;
+        return mergeByIdAndTimestamp(localList, serverList, primaryTsKey, fallbackTsKey);
+      };
+
+      const nextUsers = resolveList(state.users, payload.users);
+      const nextDomain: PersistedDomainState = {
+        categories: resolveList(state.categories, payload.categories),
+        courses: resolveList(state.courses, payload.courses),
+        questions: resolveList(state.questions, payload.questions),
+        exams: resolveList(state.exams, payload.exams),
+        submissions: resolveList(state.submissions, payload.submissions, 'submittedAt', 'startedAt'),
+        notifications: resolveList(state.notifications, payload.notifications),
+        activityLogs: resolveList(state.activityLogs, payload.activityLogs),
+        settings: payload.settings ?? state.settings,
+      };
+      persistUsers(nextUsers, false);
+      persistState(nextDomain, false);
+      return {
+        users: nextUsers,
+        ...nextDomain,
+      };
     });
   },
 }));
+
+function mergeByIdAndTimestamp<T extends { id: string; updatedAt?: string; createdAt?: string; deletedAt?: string | null }>(
+  localItems: T[],
+  serverItems: T[],
+  primaryTsKey: keyof T = 'updatedAt',
+  fallbackTsKey: keyof T = 'createdAt',
+): T[] {
+  const now = Date.now();
+  const lastSyncIso = getLastServerSyncIso();
+  const merged = new Map<string, T>();
+  const serverIds = new Set(serverItems.map((s) => s.id));
+
+  const getTs = (item: T): string => {
+    const localMut = localMutationTs.get(item.id);
+    const baseTs = String(item[primaryTsKey] ?? item[fallbackTsKey] ?? item.updatedAt ?? item.createdAt ?? '');
+    if (localMut && localMut > baseTs) return localMut;
+    return baseTs;
+  };
+
+  for (const item of localItems) {
+    const tombAt = localTombstones.get(item.id);
+    if (tombAt && now - tombAt < TOMBSTONE_TTL_MS) {
+      continue;
+    }
+    const itemTs = getTs(item);
+    // If missing from authoritative server snapshot and wasn't created after last sync, remove locally
+    if (!serverIds.has(item.id) && lastSyncIso && itemTs <= lastSyncIso) {
+      continue;
+    }
+    merged.set(item.id, item);
+  }
+
+  for (const srv of serverItems) {
+    const tombAt = localTombstones.get(srv.id);
+    if (tombAt && now - tombAt < TOMBSTONE_TTL_MS) {
+      continue;
+    }
+    if (srv.deletedAt) {
+      merged.delete(srv.id);
+      continue;
+    }
+    const loc = merged.get(srv.id);
+    const srvTs = String(srv[primaryTsKey] ?? srv[fallbackTsKey] ?? srv.updatedAt ?? srv.createdAt ?? '');
+    if (!loc || srvTs > getTs(loc)) {
+      merged.set(srv.id, srv);
+    }
+  }
+
+  return Array.from(merged.values()).filter((item) => !item.deletedAt);
+}
+
+registerHydrateHandler((data, serverSyncedAt, isAuthoritativeSnapshot) => {
+  useAppStore.getState().hydrateFromServer(data, serverSyncedAt, isAuthoritativeSnapshot);
+});
+
+function extractDomain(state: AppStore): PersistedDomainState {
+  return {
+    categories: state.categories,
+    courses: state.courses,
+    questions: state.questions,
+    exams: state.exams,
+    submissions: state.submissions,
+    notifications: state.notifications,
+    activityLogs: state.activityLogs,
+    settings: state.settings,
+  };
+}

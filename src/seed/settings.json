@@ -1,23 +1,12 @@
 {
-  "systemOwner": "สำนักงานศูนย์บริการรับเรื่องร้องเรียนและร้องทุกข์กลาง",
-  "organizationShortName": "ศรท.",
-  "organizationAddress": "99 อาคารศูนย์บริการประชาชน ถนนราชดำเนินนอก แขวงดุสิต เขตดุสิต กรุงเทพมหานคร 10300",
-  "contactPhone": "02-123-4567",
-  "contactHotline": "1111",
-  "contactEmail": "complaint-center@gov-service.go.th",
-  "officeHours": "วันจันทร์ - วันศุกร์ เวลา 08:30 - 16:30 น. (ระบบออนไลน์เปิดรับเรื่องตลอด 24 ชั่วโมง)",
-  "slaDefaultDays": 15,
-  "allowAnonymous": true,
-  "maxAttachments": 5,
-  "maxFileSizeMb": 10,
-  "allowedFileTypes": [
-    "image/jpeg",
-    "image/png",
-    "image/webp",
-    "application/pdf"
-  ],
-  "enableEmailNotification": true,
-  "enableSmsNotification": true,
-  "privacyPolicyText": "หน่วยงานจะเก็บรวบรวม ใช้ และเปิดเผยข้อมูลส่วนบุคคลของท่านเท่าที่จำเป็นเพื่อการตรวจสอบข้อเท็จจริง การแก้ไขปัญหา และการแจ้งความคืบหน้าเรื่องร้องเรียนเท่านั้น ข้อมูลของท่านจะถูกจำกัดการเข้าถึงเฉพาะเจ้าหน้าที่ผู้มีสิทธิ์ตามพระราชบัญญัติคุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562",
-  "submissionGuidelines": "กรุณาระบุข้อเท็จจริง วันเวลา สถานที่ และรายละเอียดเหตุการณ์ให้ชัดเจน หากมีภาพถ่ายหรือเอกสารหลักฐานประกอบ กรุณาแนบไฟล์เพื่อช่วยให้เจ้าหน้าที่ตรวจสอบได้อย่างรวดเร็ว"
+  "systemOwner": "สถาบันเทคโนโลยีและนวัตกรรมการศึกษา",
+  "allowRegistration": true,
+  "defaultPassingPercentage": 60,
+  "defaultExamDurationMinutes": 60,
+  "defaultMaxAttempts": 1,
+  "autoSaveIntervalSeconds": 15,
+  "examTabSwitchWarningLimit": 3,
+  "maintenanceMode": false,
+  "supportEmail": "support@oes-academic.th",
+  "supportPhone": "02-123-4567"
 }

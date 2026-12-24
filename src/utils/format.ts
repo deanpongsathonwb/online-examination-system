@@ -1,36 +1,41 @@
-import ui from '../constants/ui.json';
+import { UI } from '../constants';
+import type { StudentExamStatus } from '../types/common.types';
+import type { Exam, Submission } from '../types/domain.types';
 
-export function formatFileSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} ${ui.common.labels.bytesUnit}`;
-  if (bytes < 1024 * 1024) {
-    return `${(bytes / 1024).toFixed(1)} ${ui.common.labels.kbUnit}`;
+export function formatNumber(value: number): string {
+  return new Intl.NumberFormat('th-TH').format(value);
+}
+
+export function formatPercent(value: number | null | undefined): string {
+  if (value === null || value === undefined || Number.isNaN(value)) {
+    return UI.common.dash;
   }
-  return `${(bytes / (1024 * 1024)).toFixed(2)} ${ui.common.labels.mbUnit}`;
+  return `${value.toFixed(1)}${UI.common.percentUnit}`;
 }
 
-export function normalizeIdentifier(value: string): string {
-  return String(value ?? '').trim().toLowerCase();
-}
-
-export function normalizeCode(value: string): string {
-  return String(value ?? '').trim().toUpperCase();
-}
-
-export function normalizePhoneNumber(value: string): string {
-  return String(value ?? '').replace(/[\s-]/g, '');
-}
-
-export function normalizeText(value: string): string {
-  return String(value ?? '').trim();
-}
-
-export function formatPhoneDisplay(phone: string): string {
-  const digits = phone.replace(/\D/g, '');
-  if (digits.length === 10) {
-    return `${digits.slice(0, 3)}-${digits.slice(3, 6)}-${digits.slice(6)}`;
+export function getStudentExamStatus(
+  exam: Exam,
+  studentSubmissions: Submission[],
+  nowMs: number = Date.now(),
+): StudentExamStatus {
+  const inProgress = studentSubmissions.find((s) => s.status === 'in_progress');
+  if (inProgress) {
+    return 'in_progress';
   }
-  if (digits.length === 9) {
-    return `${digits.slice(0, 2)}-${digits.slice(2, 5)}-${digits.slice(5)}`;
+
+  const completedCount = studentSubmissions.filter((s) => s.status !== 'in_progress').length;
+  if (completedCount >= exam.maxAttempts) {
+    return 'completed';
   }
-  return phone || ui.common.labels.none;
+
+  const startMs = new Date(exam.startAt).getTime();
+  const endMs = new Date(exam.endAt).getTime();
+
+  if (nowMs < startMs) {
+    return 'upcoming';
+  }
+  if (nowMs > endMs || exam.status === 'closed') {
+    return completedCount > 0 ? 'completed' : 'expired';
+  }
+  return 'available';
 }
